@@ -463,9 +463,15 @@
                 </div>
 
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">روابط الصور (كل رابط بسطر مستقل):</label>
-                    <textarea id="pImageUrls" rows="2" dir="ltr" placeholder="https://..."
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                        <label class="block text-xs font-bold text-slate-700">صور التغطية (رفع مباشر من الجهاز أو روابط كل رابط بسطر):</label>
+                        <span id="postUploadStatus" class="text-xs font-bold text-purple-700"></span>
+                    </div>
+                    <input type="file" id="pImageFiles" accept="image/*" multiple
+                           class="w-full mb-2 px-3 py-2 rounded-xl border border-purple-200 bg-purple-50/40 text-xs font-bold text-slate-700 file:ml-3 file:px-3 file:py-1.5 file:rounded-lg file:border-0 file:bg-purple-600 file:text-white file:font-bold hover:file:bg-purple-700 cursor-pointer">
+                    <textarea id="pImageUrls" rows="2" dir="ltr" placeholder="https://res.cloudinary.com/..."
                               class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-purple-600 outline-none text-xs text-left"></textarea>
+                    <div id="postImagesPreview" class="flex flex-wrap gap-2.5 mt-2.5"></div>
                 </div>
 
                 <div>
@@ -516,6 +522,9 @@
             messagingSenderId: "780975186763",
             appId: "1:780975186763:web:36411ce118e70749d37ece"
         };
+
+        const CLOUDINARY_CLOUD_NAME = "qftejnfo";
+        const CLOUDINARY_UPLOAD_PRESET = "biomed_posts";
 
         const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
         const auth = getAuth(app);
@@ -1393,10 +1402,83 @@
             `).join('');
         }
 
-        // --- إدارة التغطيات ---
+        // --- إدارة التغطيات ورفع الصور إلى Cloudinary ---
         function parseImageUrls(raw) {
             return String(raw || '').split(/[\n,]+/).map(u => u.trim()).filter(Boolean);
         }
+
+        function renderPostImagesPreview() {
+            const previewEl = document.getElementById('postImagesPreview');
+            if (!previewEl) return;
+            const urls = parseImageUrls(document.getElementById('pImageUrls').value);
+
+            if (!urls.length) {
+                previewEl.innerHTML = '';
+                return;
+            }
+
+            previewEl.innerHTML = urls.map((url, idx) => `
+                <div class="relative w-16 h-16 rounded-xl overflow-hidden border border-purple-200 bg-white shadow-sm">
+                    <img src="${esc(url)}" alt="صورة ${idx + 1}" class="w-full h-full object-cover">
+                    <button type="button" onclick="removePostImageAt(${idx})" title="حذف الصورة"
+                            class="w-5 h-5 rounded-full bg-red-600 text-white text-[10px] font-black flex items-center justify-center shadow">
+                        ×
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        window.removePostImageAt = function(index) {
+            const urls = parseImageUrls(document.getElementById('pImageUrls').value);
+            urls.splice(index, 1);
+            document.getElementById('pImageUrls').value = urls.join('\n');
+            renderPostImagesPreview();
+        };
+
+        document.getElementById('pImageUrls').addEventListener('input', renderPostImagesPreview);
+
+        document.getElementById('pImageFiles').addEventListener('change', async (e) => {
+            const files = Array.from(e.target.files || []);
+            if (!files.length) return;
+
+            const statusEl = document.getElementById('postUploadStatus');
+            const textareaEl = document.getElementById('pImageUrls');
+            const existingUrls = parseImageUrls(textareaEl.value);
+            let uploaded = 0;
+
+            for (let i = 0; i < files.length; i++) {
+                statusEl.innerText = `جاري رفع الصورة (${i + 1} من ${files.length})...`;
+                const formData = new FormData();
+                formData.append("file", files[i]);
+                formData.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
+
+                try {
+                    const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`, {
+                        method: "POST",
+                        body: formData
+                    });
+                    const data = await res.json();
+                    if (res.ok && data.secure_url) {
+                        if (!existingUrls.includes(data.secure_url)) {
+                            existingUrls.push(data.secure_url);
+                        }
+                        uploaded++;
+                        textareaEl.value = existingUrls.join('\n');
+                        renderPostImagesPreview();
+                    } else {
+                        statusEl.innerText = 'تعذر رفع إحدى الصور، تأكد من إعداد Preset.';
+                    }
+                } catch (err) {
+                    statusEl.innerText = 'خطأ في الاتصال أثناء رفع الصورة.';
+                }
+            }
+
+            e.target.value = '';
+            if (uploaded > 0) {
+                statusEl.innerText = `تم رفع ${uploaded} صورة بنجاح.`;
+                setTimeout(() => { statusEl.innerText = ''; }, 3500);
+            }
+        });
 
         document.getElementById('submitPostBtn').addEventListener('click', async () => {
             const editPostId = document.getElementById('editPostId').value;
@@ -1432,7 +1514,10 @@
             document.getElementById('pTag').value = 'معرض';
             document.getElementById('pTitle').value = '';
             document.getElementById('pDate').value = '';
+            document.getElementById('pImageFiles').value = '';
             document.getElementById('pImageUrls').value = '';
+            document.getElementById('postUploadStatus').innerText = '';
+            renderPostImagesPreview();
             document.getElementById('pBody').value = '';
             document.getElementById('notifyPostRow').classList.remove('hidden');
             document.getElementById('postFormTitleText').innerHTML = '<i class="fa-solid fa-newspaper text-purple-600"></i> <span>إضافة تغطية معرض / مؤتمر / ورشة</span>';
@@ -1450,6 +1535,7 @@
             document.getElementById('pTitle').value = p.title || '';
             document.getElementById('pDate').value = p.postDate || '';
             document.getElementById('pImageUrls').value = (Array.isArray(p.imageUrls) ? p.imageUrls : [p.imageUrl]).filter(Boolean).join('\n');
+            renderPostImagesPreview();
             document.getElementById('pBody').value = p.body || '';
             document.getElementById('notifyPostRow').classList.add('hidden');
             document.getElementById('postFormTitleText').innerHTML = '<i class="fa-solid fa-pen-to-square text-purple-600"></i> <span>تعديل التغطية</span>';
