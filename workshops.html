@@ -460,10 +460,67 @@
         });
     </script>
 
-    <!-- جلب وعرض جميع الورش مع المحاور الكاملة والبحث والفلترة والمشاركة السريعة -->
+    <!-- نافذة تسجيل الطالب في الورشة (مرتبطة بحساب العضو) -->
+    <div id="bmh-register-modal" class="hidden fixed inset-0 bg-slate-900/65 backdrop-blur-sm z-[10005] flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-purple-200 space-y-4 text-right">
+            <div class="flex items-center justify-between border-b border-purple-100 pb-3">
+                <div>
+                    <span class="bg-purple-100 text-purple-800 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full">تسجيل ورشة تدريبية</span>
+                    <h3 id="reg-ws-title" class="text-base font-black text-purple-900 mt-1">عنوان الورشة</h3>
+                </div>
+                <button id="close-reg-ws-modal" type="button" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form id="bmh-ws-register-form" class="space-y-3 text-xs">
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">الاسم الثلاثي (كما سيظهر في الشهادة) *</label>
+                    <input type="text" id="reg-ws-fullname" required placeholder="اكتب اسمك الثلاثي الكامل..."
+                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-purple-600 outline-none">
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">القسم *</label>
+                        <input type="text" id="reg-ws-dept" required placeholder="هندسة الطب الحياتي"
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-purple-600 outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">الجامعة / المعهد *</label>
+                        <input type="text" id="reg-ws-uni" required placeholder="اسم الجامعة..."
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-purple-600 outline-none">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">رقم الهاتف *</label>
+                        <input type="tel" id="reg-ws-phone" dir="ltr" required placeholder="07XXXXXXXXX"
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-purple-600 outline-none text-left">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">المحافظة</label>
+                        <input type="text" id="reg-ws-city" placeholder="كربلاء / بغداد..."
+                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-purple-600 outline-none">
+                    </div>
+                </div>
+
+                <p id="reg-ws-msg" class="hidden text-xs font-bold rounded-xl p-3"></p>
+
+                <button id="submit-ws-reg-btn" type="submit" class="w-full bg-purple-600 hover:bg-purple-700 text-white py-3 rounded-xl font-extrabold transition shadow-sm flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-check-circle"></i>
+                    <span>تأكيد التسجيل بالورشة</span>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- جلب وعرض جميع الورش + التسجيل بالحساب + تنبيه الرابط قبل الموعد بـ 15 دقيقة -->
     <script type="module">
         import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
-        import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
+        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
+        import { getFirestore, collection, getDocs, doc, getDoc, setDoc, addDoc } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyDHTP2bIb6umCwJiMlLTYsM7gBTrXBxao4",
@@ -475,12 +532,17 @@
         };
 
         const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
+        const auth = getAuth(app);
         const db = getFirestore(app);
         const csvUrl = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTbrHTeoucxGOQshdTp6JGocVcij6l6Xlt7fmSM503WuU0sLOg5uitYBAyZGvyKlcQqp4TFUbTFAoNA/pub?gid=0&single=true&output=csv';
 
         let allWorkshopsCache = [];
+        let registeredWorkshopIds = new Set();
         let activeWorkshopFilter = 'all';
         let searchQuery = '';
+        let currentAuthUser = null;
+        let selectedWorkshopForReg = null;
+
         const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
         const escAttr = t => String(t ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
 
@@ -530,6 +592,77 @@
             </div>`;
         }
 
+        async function refreshUserRegistrations(user) {
+            registeredWorkshopIds = new Set();
+            if (!user) return;
+            try {
+                const snap = await getDocs(collection(db, 'workshop_registrations'));
+                snap.forEach(d => {
+                    const data = d.data() || {};
+                    if (data.uid === user.uid && data.workshopId) {
+                        registeredWorkshopIds.add(String(data.workshopId));
+                    }
+                });
+            } catch (e) {
+                console.error('Error loading user registrations:', e);
+            }
+        }
+
+        function buildWorkshopActionHtml(w, idx) {
+            const wsKey = String(w.id || `sheet_${idx}`);
+            const isInPerson = w.type === 'in-person';
+            const rawLink = String(w.link || '').trim();
+            const hasRealLink = rawLink && !rawLink.includes('t.me/BioMedHubA') && !rawLink.includes('t.me/Biomedhubiq');
+            const isRegistered = registeredWorkshopIds.has(wsKey);
+
+            if (!currentAuthUser) {
+                return `
+                    <a href="account.html?redirect=workshops" class="block w-full text-center bg-purple-600 hover:bg-purple-700 text-white text-xs font-extrabold py-3 rounded-xl transition shadow-sm shadow-purple-200">
+                        <i class="fa-solid fa-right-to-bracket ml-1"></i> سجل دخول للتسجيل بالورشة
+                    </a>
+                    <p class="text-[11px] text-slate-400 text-center mt-1.5">رابط المحاضرة ينزل قبل موعد الورشة بـ 15 دقيقة بعد التسجيل</p>
+                `;
+            }
+
+            if (isRegistered) {
+                if (isInPerson) {
+                    return `
+                        <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 text-center space-y-1">
+                            <p class="text-xs font-extrabold text-emerald-800"><i class="fa-solid fa-circle-check ml-1"></i> أنت مسجل في هذه الورشة</p>
+                            ${hasRealLink ? `<a href="${esc(rawLink)}" target="_blank" rel="noopener noreferrer" class="inline-block text-[11px] font-bold text-purple-700 hover:underline">رابط الموقع / التفاصيل <i class="fa-solid fa-arrow-left mr-1"></i></a>` : ''}
+                        </div>
+                    `;
+                }
+
+                return `
+                    <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 space-y-2 text-center">
+                        <div class="flex items-center justify-center gap-1.5 text-xs font-extrabold text-emerald-800">
+                            <i class="fa-solid fa-circle-check text-emerald-600"></i>
+                            <span>تم تسجيل حضورك بنجاح</span>
+                        </div>
+                        ${hasRealLink ? `
+                            <a href="${esc(rawLink)}" target="_blank" rel="noopener noreferrer" class="block w-full text-center bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold py-2.5 rounded-xl transition shadow-sm">
+                                <i class="fa-solid fa-video ml-1"></i> دخول المحاضرة
+                            </a>
+                        ` : `
+                            <div class="bg-amber-50 border border-amber-200 text-amber-900 text-[11px] font-bold py-2 px-3 rounded-xl leading-relaxed">
+                                <i class="fa-regular fa-clock ml-1 text-amber-600"></i>
+                                رابط المحاضرة ينزل قبل موعد الورشة بـ 15 دقيقة
+                            </div>
+                        `}
+                    </div>
+                `;
+            }
+
+            return `
+                <button type="button" data-reg-idx="${idx}" class="open-ws-register-btn w-full text-center bg-purple-600 hover:bg-purple-700 text-white text-xs font-extrabold py-3 rounded-xl transition shadow-sm shadow-purple-200 flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-user-plus"></i>
+                    <span>تسجيل الحضور</span>
+                </button>
+                <p class="text-[11px] text-slate-400 text-center mt-1.5">بعد التسجيل، ينزل رابط المحاضرة قبل الموعد بـ 15 دقيقة</p>
+            `;
+        }
+
         function renderWorkshopsList() {
             const container = document.getElementById('workshops-container');
             const badge = document.getElementById('workshops-total-badge');
@@ -558,17 +691,22 @@
 
             let htmlContent = '';
             filtered.forEach((w, idx) => {
+                const wsKey = String(w.id || `sheet_${idx}`);
+                const isRegistered = registeredWorkshopIds.has(wsKey);
+
                 if (w.type === 'next' || w.type === 'in-person') {
                     const isInPerson = w.type === 'in-person';
                     const modeLabel = isInPerson ? '<i class="fa-solid fa-location-dot ml-1"></i> حضوري' : '<i class="fa-regular fa-clock ml-1"></i> أونلاين';
                     const metaBoxContent = isInPerson ? buildInPersonMetaHtml(w) : `<p>${esc(w.platform || 'غير محدد')}</p>`;
+                    const statusBadge = isRegistered
+                        ? `<span class="bg-emerald-100 text-emerald-800 text-[11px] font-extrabold px-3 py-1 rounded-full flex items-center gap-1"><i class="fa-solid fa-check"></i> مسجل بالورشة</span>`
+                        : `<span class="bg-emerald-100 text-emerald-700 text-[11px] font-bold px-3 py-1 rounded-full flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> التسجيل مفتوح</span>`;
+
                     htmlContent += `
                     <div class="bg-white rounded-3xl border border-purple-100 p-6 shadow-sm flex flex-col justify-between relative hover:border-purple-300 transition">
                         <div>
                             <div class="flex items-center justify-between gap-2 mb-4 flex-wrap">
-                                <span class="bg-emerald-100 text-emerald-700 text-[11px] font-bold px-3 py-1 rounded-full flex items-center gap-1">
-                                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> التسجيل مفتوح
-                                </span>
+                                ${statusBadge}
                                 <div class="flex items-center gap-2">
                                     ${buildShareBtnHtml(w)}
                                     <span class="text-slate-400 text-xs font-medium">${modeLabel}</span>
@@ -582,9 +720,7 @@
                             </div>
                         </div>
                         <div class="pt-6">
-                            <a href="${esc(w.link || 'https://t.me/BioMedHubA')}" target="_blank" class="block w-full text-center bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold py-3 rounded-xl transition shadow-sm shadow-purple-200">
-                                سجل حضورك / انضم الآن <i class="fa-solid fa-arrow-left mr-1"></i>
-                            </a>
+                            ${buildWorkshopActionHtml({ ...w, id: wsKey }, idx)}
                         </div>
                     </div>`;
                 } else {
@@ -627,7 +763,108 @@
                         : '<span>عرض المحاور كاملة</span> <i class="fa-solid fa-chevron-down text-[10px]"></i>';
                 });
             });
+
+            container.querySelectorAll('.open-ws-register-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const idx = Number(btn.dataset.regIdx);
+                    const item = filtered[idx];
+                    if (item) openWorkshopRegisterModal({ ...item, id: String(item.id || `sheet_${idx}`) });
+                });
+            });
         }
+
+        const regModal = document.getElementById('bmh-register-modal');
+        const regMsgEl = document.getElementById('reg-ws-msg');
+        document.getElementById('close-reg-ws-modal')?.addEventListener('click', () => regModal.classList.add('hidden'));
+        regModal?.addEventListener('click', (e) => { if (e.target === regModal) regModal.classList.add('hidden'); });
+
+        async function openWorkshopRegisterModal(w) {
+            if (!currentAuthUser) {
+                window.location.href = 'account.html?redirect=workshops';
+                return;
+            }
+            selectedWorkshopForReg = w;
+            document.getElementById('reg-ws-title').innerText = w.title || 'ورشة تدريبية';
+            regMsgEl.classList.add('hidden');
+            const submitBtn = document.getElementById('submit-ws-reg-btn');
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = '<i class="fa-solid fa-check-circle"></i> <span>تأكيد التسجيل بالورشة</span>';
+
+            try {
+                const memberSnap = await getDoc(doc(db, 'members', currentAuthUser.uid));
+                const m = memberSnap.exists() ? memberSnap.data() : {};
+                document.getElementById('reg-ws-fullname').value = m.fullName || '';
+                document.getElementById('reg-ws-dept').value = m.department || '';
+                document.getElementById('reg-ws-uni').value = m.university || '';
+                document.getElementById('reg-ws-phone').value = m.phone || '';
+                document.getElementById('reg-ws-city').value = m.city || '';
+            } catch (err) {
+                console.error(err);
+            }
+
+            regModal.classList.remove('hidden');
+        }
+
+        document.getElementById('bmh-ws-register-form')?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!currentAuthUser || !selectedWorkshopForReg) return;
+
+            const submitBtn = document.getElementById('submit-ws-reg-btn');
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>جاري حفظ التسجيل...</span>';
+            regMsgEl.classList.add('hidden');
+
+            const wsId = String(selectedWorkshopForReg.id || 'default_workshop');
+            const regDocId = `${wsId}_${currentAuthUser.uid}`;
+
+            const payload = {
+                workshopId: wsId,
+                workshopTitle: selectedWorkshopForReg.title || '',
+                workshopType: selectedWorkshopForReg.type || 'next',
+                workshopLink: selectedWorkshopForReg.link || '',
+                workshopPlatform: selectedWorkshopForReg.platform || selectedWorkshopForReg.dateTime || '',
+                uid: currentAuthUser.uid,
+                email: currentAuthUser.email || '',
+                fullName: document.getElementById('reg-ws-fullname').value.trim(),
+                department: document.getElementById('reg-ws-dept').value.trim(),
+                university: document.getElementById('reg-ws-uni').value.trim(),
+                phone: document.getElementById('reg-ws-phone').value.trim(),
+                city: document.getElementById('reg-ws-city').value.trim(),
+                attended: false,
+                createdAt: Date.now()
+            };
+
+            try {
+                await setDoc(doc(db, 'workshop_registrations', regDocId), payload);
+
+                await addDoc(collection(db, 'members', currentAuthUser.uid, 'notifications'), {
+                    title: `تم تسجيلك في: ${selectedWorkshopForReg.title}`,
+                    body: 'تم تثبيت تسجيلك بنجاح. رابط المحاضرة ينزل قبل موعد الورشة بـ 15 دقيقة.',
+                    link: 'account.html#my-workshops',
+                    read: false,
+                    createdAt: Date.now()
+                });
+
+                registeredWorkshopIds.add(wsId);
+                renderWorkshopsList();
+
+                regMsgEl.className = 'text-xs font-bold rounded-xl p-3 bg-emerald-50 text-emerald-800 border border-emerald-200';
+                regMsgEl.innerText = 'تم تسجيل حضورك بنجاح! رابط المحاضرة ينزل قبل موعد الورشة بـ 15 دقيقة.';
+                regMsgEl.classList.remove('hidden');
+                submitBtn.innerHTML = '<i class="fa-solid fa-check"></i> <span>تم التسجيل</span>';
+
+                setTimeout(() => {
+                    regModal.classList.add('hidden');
+                }, 1400);
+            } catch (err) {
+                console.error('Workshop registration error:', err);
+                regMsgEl.className = 'text-xs font-bold rounded-xl p-3 bg-rose-50 text-rose-700 border border-rose-200';
+                regMsgEl.innerText = 'تعذر حفظ التسجيل حالياً. يرجى المحاولة مرة أخرى.';
+                regMsgEl.classList.remove('hidden');
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '<i class="fa-solid fa-check-circle"></i> <span>تأكيد التسجيل بالورشة</span>';
+            }
+        });
 
         function setupControls() {
             const buttons = document.querySelectorAll('.workshop-filter-btn');
@@ -672,12 +909,13 @@
                     const title = cols[1] || '';
                     if (type === 'next' || type === 'archived') {
                         sheetWorkshops.push({
+                            id: `sheet_${i}`,
                             type,
                             title,
                             speaker: cols[2] || '',
                             platform: cols[3] || '',
                             details: cols[4] || '',
-                            link: type === 'next' ? 'https://t.me/BioMedHubA' : ''
+                            link: ''
                         });
                     }
                 }
@@ -685,8 +923,18 @@
 
             allWorkshopsCache = [...firebaseWorkshops, ...sheetWorkshops];
             setupControls();
+            await refreshUserRegistrations(currentAuthUser);
             renderWorkshopsList();
         }
+
+        onAuthStateChanged(auth, async (user) => {
+            currentAuthUser = user || null;
+            await refreshUserRegistrations(currentAuthUser);
+            if (allWorkshopsCache.length) {
+                renderWorkshopsList();
+            }
+        });
+
         loadAllWorkshops();
     </script>
 </body>
