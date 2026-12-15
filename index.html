@@ -1414,13 +1414,18 @@
                 const direct = Date.parse(str);
                 if (!Number.isNaN(direct)) return direct;
 
-                const dmy = str.match(/(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})(?:\D+(\d{1,2}):(\d{2}))?/);
+                const dmy = str.match(/(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})(?:\D+(\d{1,2}):(\d{2})(?:\s*(AM|PM|ص|م))?)?/i);
                 if (dmy) {
                     const day = Number(dmy[1]);
                     const month = Number(dmy[2]) - 1;
                     const year = Number(dmy[3]);
-                    const hour = dmy[4] ? Number(dmy[4]) : 20;
+                    let hour = dmy[4] ? Number(dmy[4]) : 20;
                     const min = dmy[5] ? Number(dmy[5]) : 0;
+                    const period = (dmy[6] || '').toLowerCase();
+
+                    if ((period === 'pm' || period === 'م') && hour < 12) hour += 12;
+                    if ((period === 'am' || period === 'ص') && hour === 12) hour = 0;
+
                     const parsed = new Date(year, month, day, hour, min, 0).getTime();
                     if (!Number.isNaN(parsed)) return parsed;
                 }
@@ -1504,7 +1509,7 @@
             try {
                 const response = await fetch(csvUrl);
                 const data = await response.text();
-                const rows = data.split('\n').map(row => row.split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/).map(val => val.trim().replace(/^"(.*)"$/, '$1')));
+                const rows = data.split(/\r?\n/).map(row => row.split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/).map(val => val.trim().replace(/^"(.*)"$/, '$1')));
                 for (let i = 1; i < rows.length; i++) {
                     const cols = rows[i];
                     if (!cols || cols.length < 2 || !cols[0]) continue;
@@ -1533,7 +1538,12 @@
                 }
             } catch (error) { console.error('خطأ في جلب بيانات قوقل شيت:', error); }
 
-            const allWorkshops = [...firebaseWorkshops, ...sheetWorkshops];
+            const allWorkshops = [...firebaseWorkshops, ...sheetWorkshops].sort((a, b) => {
+                const aActive = (a.type === 'next' || a.type === 'in-person') ? 1 : 0;
+                const bActive = (b.type === 'next' || b.type === 'in-person') ? 1 : 0;
+                if (aActive !== bActive) return bActive - aActive;
+                return (b.createdAt || 0) - (a.createdAt || 0);
+            });
             if (allWorkshops.length === 0) {
                 container.innerHTML = '<div class="text-center text-slate-400 py-6 text-xs">لا توجد ورش معروضة حالياً.</div>';
                 return;
@@ -1566,26 +1576,26 @@
                             <!-- مؤقت العد التنازلي الذكي للورشة -->
                             <div id="bmh-workshop-countdown" class="hidden bg-purple-900 text-white rounded-2xl p-3.5 border border-purple-800">
                                 <div class="flex items-center justify-between text-[11px] text-purple-200 mb-2">
-                                    <span id="bmh-cd-status" class="font-bold flex items-center gap-1.5">
+                                    <span id="bmh-cd-status" class="font-bold flex items-center gap-1.5 text-white">
                                         <i class="fa-regular fa-hourglass-half text-purple-300"></i> متبقي على موعد الورشة
                                     </span>
                                     <span class="text-[10px] text-purple-300">تحديث حي</span>
                                 </div>
                                 <div class="grid grid-cols-4 gap-2 text-center" dir="ltr">
                                     <div class="bg-white/10 rounded-xl py-1.5 px-1">
-                                        <div id="bmh-cd-days" class="text-sm font-black">00</div>
+                                        <div id="bmh-cd-days" class="text-sm font-black text-white">00</div>
                                         <div class="text-[10px] text-purple-200">يوم</div>
                                     </div>
                                     <div class="bg-white/10 rounded-xl py-1.5 px-1">
-                                        <div id="bmh-cd-hours" class="text-sm font-black">00</div>
+                                        <div id="bmh-cd-hours" class="text-sm font-black text-white">00</div>
                                         <div class="text-[10px] text-purple-200">ساعة</div>
                                     </div>
                                     <div class="bg-white/10 rounded-xl py-1.5 px-1">
-                                        <div id="bmh-cd-mins" class="text-sm font-black">00</div>
+                                        <div id="bmh-cd-mins" class="text-sm font-black text-white">00</div>
                                         <div class="text-[10px] text-purple-200">دقيقة</div>
                                     </div>
                                     <div class="bg-white/10 rounded-xl py-1.5 px-1">
-                                        <div id="bmh-cd-secs" class="text-sm font-black">00</div>
+                                        <div id="bmh-cd-secs" class="text-sm font-black text-white">00</div>
                                         <div class="text-[10px] text-purple-200">ثانية</div>
                                     </div>
                                 </div>
@@ -1646,7 +1656,7 @@
         function parseImages(post) {
             const list = [];
             if (Array.isArray(post.imageUrls)) post.imageUrls.forEach(u => { const s = String(u || '').trim(); if (s) list.push(s); });
-            if (!list.length && post.imageUrl) String(post.imageUrl).split(/[\n,]+/).forEach(u => { const s = u.trim(); if (s) list.push(s); });
+            if (!list.length && post.imageUrl) String(post.imageUrl).split(/[\r\n,]+/).forEach(u => { const s = u.trim(); if (s) list.push(s); });
             return list;
         }
 
