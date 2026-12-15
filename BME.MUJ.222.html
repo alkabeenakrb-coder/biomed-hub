@@ -431,6 +431,41 @@
                     <h3 class="text-sm font-extrabold text-purple-900 mb-3">الورش المضافة حالياً</h3>
                     <div id="workshopsList" class="grid sm:grid-cols-2 gap-3">جاري جلب الورش...</div>
                 </div>
+
+                <!-- نافذة عرض المسجلين في الورشة وتصدير Excel -->
+                <div id="workshopRegistrationsModal" class="hidden fixed inset-0 z-[60] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+                    <div class="bg-white rounded-3xl max-w-5xl w-full max-h-[88vh] flex flex-col shadow-2xl overflow-hidden border border-purple-200">
+                        <div class="p-4 sm:p-5 bg-purple-900 text-white flex justify-between items-center gap-3 flex-wrap">
+                            <div>
+                                <h3 id="wsRegModalTitle" class="font-extrabold text-sm sm:text-base">المسجلون في الورشة</h3>
+                                <p id="wsRegModalSubtitle" class="text-[11px] text-purple-200 mt-0.5">0 مسجل</p>
+                            </div>
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <button type="button" id="notifyWsRegsBtn" class="bg-purple-700 hover:bg-purple-600 text-white px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 border border-purple-500">
+                                    <i class="fa-solid fa-bell"></i>
+                                    <span>إشعار المسجلين ببدء البث</span>
+                                </button>
+                                <button type="button" id="exportWsRegsExcelBtn" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-xl text-xs font-extrabold transition flex items-center gap-1.5 shadow-sm">
+                                    <i class="fa-solid fa-file-excel"></i>
+                                    <span>تصدير Excel</span>
+                                </button>
+                                <button type="button" id="closeWsRegModalBtn" class="w-8 h-8 rounded-full bg-purple-800 hover:bg-purple-700 flex items-center justify-center text-white transition">
+                                    <i class="fa-solid fa-xmark"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="px-5 py-3 bg-purple-50/70 border-b border-purple-100 flex items-center justify-between gap-3 flex-wrap">
+                            <input type="text" id="wsRegSearchInput" placeholder="بحث بالاسم أو الإيميل أو الهاتف أو الجامعة..."
+                                   class="px-3.5 py-2 rounded-xl border border-purple-200 bg-white focus:border-purple-600 outline-none text-xs w-full sm:w-72">
+                            <span id="wsRegFilterInfo" class="text-[11px] font-bold text-purple-800"></span>
+                        </div>
+
+                        <div id="wsRegModalBody" class="p-5 overflow-y-auto flex-1">
+                            <p class="text-center text-xs text-slate-400 py-8">جاري جلب قائمة المسجلين...</p>
+                        </div>
+                    </div>
+                </div>
             </section>
 
             <!-- إدارة التغطيات والفعاليات -->
@@ -512,7 +547,7 @@
     <script type="module">
         import { initializeApp, getApps, deleteApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
         import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
-        import { getFirestore, collection, addDoc, getDocs, doc, updateDoc, deleteDoc, setDoc, getDoc } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
+        import { getFirestore, collection, addDoc, getDocs, doc, updateDoc, deleteDoc, setDoc, getDoc, query, where } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyDHTP2bIb6umCwJiMlLTYsM7gBTrXBxao4",
@@ -1394,13 +1429,223 @@
                         <h4 class="font-extrabold text-sm text-purple-900 mt-1.5">${esc(w.title)}</h4>
                         <p class="text-xs text-slate-600 mt-1">${esc(w.speaker || '')}</p>
                     </div>
-                    <div class="flex items-center gap-2 pt-2 border-t border-purple-100/60">
-                        <button type="button" onclick="editWorkshop('${esc(w.id)}')" class="flex-1 bg-white hover:bg-purple-50 text-purple-700 border border-purple-200 py-1.5 rounded-lg text-xs font-bold transition">تعديل</button>
+                    <div class="flex items-center gap-1.5 pt-2 border-t border-purple-100/60 flex-wrap">
+                        <button type="button" onclick="viewWorkshopRegistrations('${esc(w.id)}')" class="flex-1 bg-purple-600 hover:bg-purple-700 text-white py-1.5 px-2.5 rounded-lg text-xs font-extrabold transition flex items-center justify-center gap-1">
+                            <i class="fa-solid fa-users"></i>
+                            <span>المسجلين</span>
+                        </button>
+                        <button type="button" onclick="editWorkshop('${esc(w.id)}')" class="bg-white hover:bg-purple-50 text-purple-700 border border-purple-200 px-3 py-1.5 rounded-lg text-xs font-bold transition">تعديل</button>
                         <button type="button" onclick="deleteWorkshop('${esc(w.id)}')" class="bg-red-50 hover:bg-red-100 text-red-600 px-3 py-1.5 rounded-lg text-xs font-bold transition">حذف</button>
                     </div>
                 </div>
             `).join('');
         }
+
+        // --- إدارة المسجلين في الورش وتصدير Excel ---
+        let currentWsRegistrations = [];
+        let currentWsForRegs = null;
+
+        function drawWsRegistrationsTable(list) {
+            const bodyEl = document.getElementById('wsRegModalBody');
+            const filterInfoEl = document.getElementById('wsRegFilterInfo');
+            const attendedCount = currentWsRegistrations.filter(r => r.attended).length;
+
+            document.getElementById('wsRegModalSubtitle').innerText =
+                `إجمالي المسجلين: ${currentWsRegistrations.length} | الحضور المؤكد: ${attendedCount}`;
+            if (filterInfoEl) {
+                filterInfoEl.innerText = `عرض ${list.length} من ${currentWsRegistrations.length}`;
+            }
+
+            if (!list.length) {
+                bodyEl.innerHTML = '<p class="text-center text-xs text-slate-400 py-8">لا توجد بيانات مسجلين مطابقة.</p>';
+                return;
+            }
+
+            bodyEl.innerHTML = `
+                <div class="overflow-x-auto">
+                    <table class="w-full text-right border-collapse text-xs">
+                        <thead>
+                            <tr class="bg-purple-50 text-purple-900 border-b border-purple-200">
+                                <th class="p-2.5">#</th>
+                                <th class="p-2.5">الاسم الثلاثي</th>
+                                <th class="p-2.5">البريد الإلكتروني</th>
+                                <th class="p-2.5">رقم الهاتف</th>
+                                <th class="p-2.5">القسم والجامعة</th>
+                                <th class="p-2.5">وقت التسجيل</th>
+                                <th class="p-2.5 text-center">الحضور</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            ${list.map((r, idx) => {
+                                const timeStr = r.createdAt ? new Date(r.createdAt).toLocaleString('ar-IQ') : '-';
+                                const deptUni = [r.department, r.university, r.city].filter(Boolean).join(' - ') || '-';
+                                return `
+                                <tr class="hover:bg-purple-50/30 transition">
+                                    <td class="p-2.5 text-slate-400 font-bold">${idx + 1}</td>
+                                    <td class="p-2.5 font-extrabold text-slate-800">${esc(r.fullName || '-')}</td>
+                                    <td class="p-2.5 text-slate-600" dir="ltr">${esc(r.email || '-')}</td>
+                                    <td class="p-2.5 text-slate-700 font-bold" dir="ltr">${esc(r.phone || '-')}</td>
+                                    <td class="p-2.5 text-slate-600">${esc(deptUni)}</td>
+                                    <td class="p-2.5 text-slate-500 text-[11px]">${esc(timeStr)}</td>
+                                    <td class="p-2.5 text-center">
+                                        <button type="button" onclick="toggleRegAttendance('${esc(r.id)}', ${!r.attended})"
+                                                class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition ${r.attended ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
+                                            ${r.attended ? 'حاضر ✓' : 'تأشير حضور'}
+                                        </button>
+                                    </td>
+                                </tr>`;
+                            }).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+        }
+
+        window.viewWorkshopRegistrations = async function(workshopId) {
+            const ws = localWorkshops.find(x => x.id === workshopId);
+            if (!ws) return;
+            currentWsForRegs = ws;
+
+            const modal = document.getElementById('workshopRegistrationsModal');
+            document.getElementById('wsRegModalTitle').innerText = `المسجلون في: ${ws.title}`;
+            document.getElementById('wsRegModalSubtitle').innerText = 'جاري التحميل...';
+            document.getElementById('wsRegSearchInput').value = '';
+            document.getElementById('wsRegModalBody').innerHTML = '<p class="text-center text-xs text-slate-400 py-8">جاري جلب قائمة المسجلين...</p>';
+            modal.classList.remove('hidden');
+
+            try {
+                const q = query(collection(db, "workshop_registrations"), where("workshopId", "==", workshopId));
+                const snap = await getDocs(q);
+                currentWsRegistrations = [];
+                snap.forEach(d => currentWsRegistrations.push({ id: d.id, ...d.data() }));
+                currentWsRegistrations.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+                drawWsRegistrationsTable(currentWsRegistrations);
+            } catch (err) {
+                console.error("Error loading workshop registrations:", err);
+                document.getElementById('wsRegModalBody').innerHTML = '<p class="text-center text-xs text-red-500 py-8">تعذر جلب المسجلين. تأكد من صلاحيات Firestore Rules.</p>';
+            }
+        };
+
+        window.toggleRegAttendance = async function(regDocId, newStatus) {
+            try {
+                await updateDoc(doc(db, "workshop_registrations", regDocId), { attended: newStatus });
+                const target = currentWsRegistrations.find(x => x.id === regDocId);
+                if (target) target.attended = newStatus;
+                const q = document.getElementById('wsRegSearchInput').value.trim().toLowerCase();
+                if (!q) {
+                    drawWsRegistrationsTable(currentWsRegistrations);
+                } else {
+                    drawWsRegistrationsTable(currentWsRegistrations.filter(r =>
+                        (r.fullName || '').toLowerCase().includes(q) ||
+                        (r.email || '').toLowerCase().includes(q) ||
+                        (r.phone || '').toLowerCase().includes(q) ||
+                        (r.university || '').toLowerCase().includes(q)
+                    ));
+                }
+            } catch (err) {
+                alert('تعذر تحديث حالة الحضور: ' + err.message);
+            }
+        };
+
+        document.getElementById('wsRegSearchInput')?.addEventListener('input', (e) => {
+            const q = e.target.value.trim().toLowerCase();
+            if (!q) {
+                drawWsRegistrationsTable(currentWsRegistrations);
+                return;
+            }
+            drawWsRegistrationsTable(currentWsRegistrations.filter(r =>
+                (r.fullName || '').toLowerCase().includes(q) ||
+                (r.email || '').toLowerCase().includes(q) ||
+                (r.phone || '').toLowerCase().includes(q) ||
+                (r.university || '').toLowerCase().includes(q) ||
+                (r.department || '').toLowerCase().includes(q)
+            ));
+        });
+
+        document.getElementById('exportWsRegsExcelBtn')?.addEventListener('click', () => {
+            if (!currentWsRegistrations.length) {
+                alert('لا يوجد مسجلون لتصديرهم.');
+                return;
+            }
+            const headers = [
+                'التسلسل',
+                'الاسم الثلاثي',
+                'البريد الإلكتروني',
+                'رقم الهاتف',
+                'القسم',
+                'الجامعة / المعهد',
+                'المحافظة',
+                'حالة الحضور',
+                'وقت التسجيل'
+            ];
+            let csvContent = '\uFEFF' + headers.join(',') + '\n';
+
+            currentWsRegistrations.forEach((r, idx) => {
+                const row = [
+                    idx + 1,
+                    `"${String(r.fullName || '').replace(/"/g, '""')}"`,
+                    `"${String(r.email || '').replace(/"/g, '""')}"`,
+                    `"${String(r.phone || '').replace(/"/g, '""')}"`,
+                    `"${String(r.department || '').replace(/"/g, '""')}"`,
+                    `"${String(r.university || '').replace(/"/g, '""')}"`,
+                    `"${String(r.city || '').replace(/"/g, '""')}"`,
+                    `"${r.attended ? 'حاضر' : 'غير مؤشر'}"`,
+                    `"${r.createdAt ? new Date(r.createdAt).toLocaleString('ar-IQ') : '-'}"`
+                ];
+                csvContent += row.join(',') + '\n';
+            });
+
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const safeTitle = (currentWsForRegs?.title || 'الورشة').replace(/[\\/:*?"<>|]/g, '_');
+            a.href = url;
+            a.download = `مسجلين_${safeTitle}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 4000);
+        });
+
+        document.getElementById('notifyWsRegsBtn')?.addEventListener('click', async () => {
+            if (!currentWsForRegs || !currentWsRegistrations.length) {
+                alert('لا يوجد مسجلون لإرسال إشعار لهم.');
+                return;
+            }
+            const meetLink = (currentWsForRegs.link || '').trim();
+            if (!meetLink) {
+                alert('يرجى إضافة رابط Google Meet في تعديل الورشة أولاً ثم إعادة المحاولة.');
+                return;
+            }
+            if (!confirm(`إرسال إشعار ببدء المحاضرة ورابط الدخول إلى (${currentWsRegistrations.length}) طالب مسجل؟`)) return;
+
+            const btn = document.getElementById('notifyWsRegsBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>جاري الإرسال...</span>';
+
+            try {
+                for (const r of currentWsRegistrations) {
+                    if (!r.uid) continue;
+                    await addDoc(collection(db, "members", r.uid, "notifications"), {
+                        title: `بدأت المحاضرة الآن: ${currentWsForRegs.title}`,
+                        body: 'يمكنك الانضمام إلى البث المباشر على Google Meet الآن عبر الرابط أدناه.',
+                        link: meetLink,
+                        read: false,
+                        createdAt: Date.now()
+                    });
+                }
+                alert('تم إرسال إشعار بدء البث والرابط لجميع المسجلين بنجاح.');
+            } catch (err) {
+                alert('حدث خطأ أثناء إرسال الإشعارات: ' + err.message);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-bell"></i> <span>إشعار المسجلين ببدء البث</span>';
+            }
+        });
+
+        document.getElementById('closeWsRegModalBtn')?.addEventListener('click', () => {
+            document.getElementById('workshopRegistrationsModal')?.classList.add('hidden');
+        });
 
         // --- إدارة التغطيات ورفع الصور إلى Cloudinary ---
         function parseImageUrls(raw) {
