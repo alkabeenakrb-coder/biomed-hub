@@ -115,6 +115,8 @@
         html.dark #member-account-section .bg-purple-50\/60,
         html.dark #user-notifications-list .bg-slate-50\/70,
         html.dark #user-notifications-list .bg-slate-50,
+        html.dark #user-registered-workshops-list .bg-purple-50\/40,
+        html.dark #user-registered-workshops-list .bg-slate-50,
         html.dark #user-certificates-list .bg-slate-50\/60,
         html.dark #user-certificates-list .bg-slate-50 {
             background-color: rgba(30, 18, 56, 0.65) !important;
@@ -645,6 +647,30 @@
                 </div>
             </div>
 
+            <!-- بطاقة الورش المسجلة وروابط المحاضرات -->
+            <div id="my-workshops" class="bg-white rounded-3xl border border-purple-200 p-6 sm:p-8 shadow-sm space-y-4">
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                    <div class="flex items-center gap-2">
+                        <h3 class="text-base font-black text-purple-900">
+                            <i class="fa-solid fa-chalkboard-user text-purple-600 ml-1"></i>
+                            ورشاتي المسجلة
+                        </h3>
+                        <span id="my-workshops-count-badge" class="text-[11px] bg-purple-100 text-purple-800 px-2.5 py-0.5 rounded-full font-bold">
+                            0
+                        </span>
+                    </div>
+                    <a href="index.html#workshops" class="text-xs text-purple-700 hover:underline font-bold">
+                        استعراض الورش <i class="fa-solid fa-arrow-left mr-1"></i>
+                    </a>
+                </div>
+
+                <div id="user-registered-workshops-list" class="grid sm:grid-cols-2 gap-3">
+                    <div class="col-span-2 bg-slate-50 rounded-2xl border border-slate-100 p-4 text-center text-xs text-slate-400">
+                        جاري تحميل الورش المسجلة...
+                    </div>
+                </div>
+            </div>
+
             <!-- بطاقة الإشعارات المستقلة -->
             <div id="notifications" class="bg-white rounded-3xl border border-purple-200 p-6 sm:p-8 shadow-sm space-y-4">
                 <div class="flex items-center justify-between gap-2 flex-wrap">
@@ -760,6 +786,7 @@
             setDoc,
             collection,
             query,
+            where,
             orderBy,
             limit,
             getDocs,
@@ -1739,6 +1766,89 @@
             }
         };
 
+        async function loadUserRegisteredWorkshops(user) {
+            const listEl = document.getElementById('user-registered-workshops-list');
+            const badgeEl = document.getElementById('my-workshops-count-badge');
+            if (!listEl || !badgeEl || !user) return;
+
+            try {
+                const q = query(collection(db, 'workshop_registrations'), where('uid', '==', user.uid));
+                const snap = await getDocs(q);
+                const regs = [];
+                snap.forEach(d => regs.push({ id: d.id, ...d.data() }));
+                regs.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+                badgeEl.innerText = String(regs.length);
+
+                if (!regs.length) {
+                    listEl.innerHTML = `<div class="col-span-2 bg-slate-50 rounded-2xl border border-slate-100 p-4 text-center text-xs text-slate-500">لم تسجل في أي ورشة بعد. يمكنك التسجيل من قسم الورش التدريبية.</div>`;
+                    return;
+                }
+
+                // جلب أحدث بيانات الورش من Firestore للحصول على رابط Google Meet المحدّث إن وُجد
+                const enriched = await Promise.all(regs.map(async (r) => {
+                    let liveLink = (r.workshopLink || '').trim();
+                    let livePlatform = (r.workshopPlatform || '').trim();
+                    let liveType = r.workshopType || 'next';
+                    if (r.workshopId && !String(r.workshopId).startsWith('sheet_ws_')) {
+                        try {
+                            const wsSnap = await getDoc(doc(db, 'workshops', r.workshopId));
+                            if (wsSnap.exists()) {
+                                const wd = wsSnap.data();
+                                if (wd.link !== undefined) liveLink = String(wd.link || '').trim();
+                                if (wd.platform || wd.dateTime) livePlatform = String(wd.platform || wd.dateTime || '').trim();
+                                if (wd.type) liveType = wd.type;
+                            }
+                        } catch (e) {}
+                    }
+                    return { ...r, liveLink, livePlatform, liveType };
+                }));
+
+                listEl.innerHTML = enriched.map(item => {
+                    const regDate = item.createdAt ? new Date(item.createdAt).toLocaleDateString('ar-IQ') : '';
+                    const isInPerson = item.liveType === 'in-person';
+                    const isArchived = item.liveType === 'archived';
+
+                    let actionHtml = '';
+                    if (isArchived) {
+                        actionHtml = `<div class="w-full text-center bg-slate-200 text-slate-600 text-[11px] font-bold py-2 rounded-xl">انتهت الورشة</div>`;
+                    } else if (item.liveLink) {
+                        actionHtml = `
+                            <a href="${esc(item.liveLink)}" target="_blank" rel="noopener noreferrer"
+                               class="block w-full text-center bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold py-2.5 rounded-xl transition shadow-sm">
+                                <i class="fa-solid ${isInPerson ? 'fa-location-dot' : 'fa-video'} ml-1"></i>
+                                ${isInPerson ? 'تفاصيل / موقع الورشة' : 'دخول المحاضرة (Google Meet)'}
+                            </a>
+                        `;
+                    } else {
+                        actionHtml = `
+                            <div class="w-full text-center bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-bold py-2 px-2.5 rounded-xl">
+                                سيظهر رابط المحاضرة هنا قبل الموعد
+                            </div>
+                        `;
+                    }
+
+                    return `
+                        <div class="bg-purple-50/40 rounded-2xl border border-purple-100 p-4 flex flex-col justify-between space-y-3">
+                            <div class="space-y-1.5">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="bg-emerald-100 text-emerald-800 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full">مسجل ✓</span>
+                                    ${regDate ? `<span class="text-[10px] text-slate-400">تاريخ التسجيل: ${esc(regDate)}</span>` : ''}
+                                </div>
+                                <h4 class="text-sm font-black text-purple-900">${esc(item.workshopTitle || 'ورشة تدريبية')}</h4>
+                                <p class="text-[11px] text-slate-600"><strong>الاسم للشهادة:</strong> ${esc(item.fullName || '-')}</p>
+                                ${item.livePlatform ? `<p class="text-[11px] text-purple-700 font-bold"><i class="fa-regular fa-clock ml-1"></i> ${esc(item.livePlatform)}</p>` : ''}
+                            </div>
+                            <div class="pt-1">${actionHtml}</div>
+                        </div>
+                    `;
+                }).join('');
+            } catch (err) {
+                console.error('Error loading registered workshops:', err);
+                listEl.innerHTML = `<div class="col-span-2 bg-slate-50 rounded-2xl border border-slate-100 p-4 text-center text-xs text-slate-500">تعذر تحميل الورش المسجلة حالياً.</div>`;
+            }
+        }
+
         async function loadUserCertificates(userEmail) {
             const container = document.getElementById('user-certificates-list');
             const badge = document.getElementById('certs-count-badge');
@@ -1840,12 +1950,20 @@
                 document.getElementById('mobile-account-btn').classList.remove('hidden');
                 document.getElementById('mobile-logout-btn').classList.remove('hidden');
 
+                if (urlParams.get('redirect') === 'workshops') {
+                    window.location.href = 'index.html#workshops';
+                    return;
+                }
+
                 await loadUserProfile(user);
+                loadUserRegisteredWorkshops(user);
                 await loadUserNotifications(user);
                 loadUserCertificates(user.email);
 
                 if (window.location.hash === '#notifications') {
                     scrollToNotifications();
+                } else if (window.location.hash === '#my-workshops') {
+                    document.getElementById('my-workshops')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 }
             } else {
                 accountSection.classList.add('hidden');
