@@ -37,25 +37,52 @@
 
     <!-- رأس الصفحة -->
     <header class="w-full bg-white border-b border-purple-100 py-4 px-6 shadow-sm">
-        <div class="max-w-2xl mx-auto flex items-center justify-between">
+        <div class="max-w-2xl mx-auto flex items-center justify-between gap-3">
             <div class="flex items-center gap-3">
                 <img src="M.png" alt="BioMed Hub" class="w-10 h-10 object-contain">
                 <span class="font-extrabold text-lg text-purple-900">BioMed Hub</span>
             </div>
-            <a href="index.html" class="text-xs font-bold text-purple-700 hover:text-purple-900 transition flex items-center gap-1">
-                <i class="fa-solid fa-house"></i>
-                <span>الرئيسية</span>
-            </a>
+            <div class="flex items-center gap-4">
+                <span id="headerUserBadge" class="hidden text-[11px] font-bold bg-purple-50 text-purple-800 border border-purple-200 px-3 py-1 rounded-full" dir="ltr"></span>
+                <a href="index.html" class="text-xs font-bold text-purple-700 hover:text-purple-900 transition flex items-center gap-1">
+                    <i class="fa-solid fa-house"></i>
+                    <span>الرئيسية</span>
+                </a>
+            </div>
         </div>
     </header>
 
     <!-- محتوى الاستمارة -->
     <main class="max-w-2xl w-full mx-auto py-10 px-4 flex-1">
         
-        <!-- حالات التحميل والخطأ والإغلاق -->
+        <!-- حالات التحميل والخطأ والإغلاق واشتراط الحساب -->
         <div id="loadingState" class="bg-white rounded-3xl border border-purple-200 p-8 text-center shadow-sm space-y-3">
             <i class="fa-solid fa-spinner fa-spin text-purple-600 text-3xl"></i>
             <p class="text-xs text-slate-500 font-bold">جاري تحميل الاستمارة...</p>
+        </div>
+
+        <div id="authRequiredState" class="hidden bg-white rounded-3xl border border-purple-200 p-10 text-center shadow-sm space-y-4">
+            <div class="w-16 h-16 bg-purple-100 text-purple-700 border border-purple-200 rounded-2xl flex items-center justify-center mx-auto text-2xl shadow-sm">
+                <i class="fa-solid fa-user-lock"></i>
+            </div>
+            <div class="space-y-1.5">
+                <span class="bg-purple-100 text-purple-800 text-[11px] font-extrabold px-3 py-1 rounded-full inline-block">
+                    يتطلب حساباً في المنصة
+                </span>
+                <h1 class="text-xl font-black text-purple-900">سجل دخولك لتعبئة هذه الاستمارة</h1>
+                <p class="text-xs text-slate-500 max-w-md mx-auto leading-relaxed">
+                    هذه الاستمارة متاحة فقط للأعضاء الذين يمتلكون حساباً في منصة BioMed Hub. سجل دخولك أو أنشئ حساباً جديداً ثم عد لإكمال التسجيل.
+                </p>
+            </div>
+            <div class="flex items-center justify-center gap-3 flex-wrap pt-1">
+                <a id="loginRedirectLink" href="account.html" class="bg-purple-600 hover:bg-purple-700 text-white px-6 py-3 rounded-xl text-xs font-extrabold transition shadow-md shadow-purple-200 flex items-center gap-1.5">
+                    <i class="fa-solid fa-right-to-bracket"></i>
+                    <span>تسجيل الدخول / إنشاء حساب</span>
+                </a>
+                <a href="index.html" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-5 py-3 rounded-xl text-xs font-bold transition">
+                    العودة للرئيسية
+                </a>
+            </div>
         </div>
 
         <div id="closedState" class="hidden bg-white rounded-3xl border border-amber-200 p-10 text-center shadow-sm space-y-4">
@@ -83,9 +110,14 @@
             <div class="absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r from-purple-600 via-purple-800 to-purple-600"></div>
 
             <div class="p-6 sm:p-10 border-b border-purple-100 bg-purple-50/20 space-y-2">
-                <span class="bg-purple-100 text-purple-800 text-[11px] font-extrabold px-3 py-1 rounded-full inline-block">
-                    <i class="fa-solid fa-file-lines ml-1"></i> استمارة تسجيل رسمية
-                </span>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <span class="bg-purple-100 text-purple-800 text-[11px] font-extrabold px-3 py-1 rounded-full inline-block">
+                        <i class="fa-solid fa-file-lines ml-1"></i> استمارة تسجيل رسمية
+                    </span>
+                    <span id="accountBadge" class="hidden bg-emerald-100 text-emerald-800 text-[11px] font-extrabold px-3 py-1 rounded-full inline-block">
+                        <i class="fa-solid fa-user-check ml-1"></i> مرتبط بحسابك في المنصة
+                    </span>
+                </div>
                 <h1 id="formTitle" class="text-2xl font-black text-purple-900"></h1>
                 <p id="formDesc" class="text-xs text-slate-600 leading-relaxed"></p>
             </div>
@@ -126,6 +158,7 @@
     <!-- Firebase Scripts -->
     <script type="module">
         import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
+        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
         import { getFirestore, doc, getDoc, collection, addDoc } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 
         const firebaseConfig = {
@@ -138,15 +171,20 @@
         };
 
         const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
+        const auth = getAuth(app);
         const db = getFirestore(app);
 
         const urlParams = new URLSearchParams(window.location.search);
         const formId = urlParams.get('id');
 
         const loadingState = document.getElementById('loadingState');
+        const authRequiredState = document.getElementById('authRequiredState');
+        const loginRedirectLink = document.getElementById('loginRedirectLink');
         const closedState = document.getElementById('closedState');
         const errorState = document.getElementById('errorState');
         const formCard = document.getElementById('formCard');
+        const accountBadge = document.getElementById('accountBadge');
+        const headerUserBadge = document.getElementById('headerUserBadge');
         const formTitle = document.getElementById('formTitle');
         const formDesc = document.getElementById('formDesc');
         const fieldsContainer = document.getElementById('formFieldsContainer');
@@ -156,46 +194,63 @@
         const submitBtn = document.getElementById('submitFormBtn');
 
         let currentFormSchema = null;
+        let currentUser = null;
+        let formRendered = false;
 
-        async function initForm() {
-            if (!formId) {
-                loadingState.classList.add('hidden');
-                errorState.classList.remove('hidden');
+        if (loginRedirectLink) {
+            const currentPath = window.location.pathname.split('/').pop() || 'form.html';
+            const redirectTarget = `${currentPath}${window.location.search || ''}`;
+            loginRedirectLink.href = `account.html?redirect=${encodeURIComponent(redirectTarget)}`;
+        }
+
+        const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+        function hideAllStates() {
+            loadingState.classList.add('hidden');
+            authRequiredState.classList.add('hidden');
+            closedState.classList.add('hidden');
+            errorState.classList.add('hidden');
+            formCard.classList.add('hidden');
+        }
+
+        function renderFormView() {
+            if (!currentFormSchema) return;
+
+            hideAllStates();
+
+            if (currentFormSchema.isClosed) {
+                closedState.classList.remove('hidden');
                 return;
             }
 
-            try {
-                const docSnap = await getDoc(doc(db, "custom_forms", formId));
-                if (!docSnap.exists()) {
-                    loadingState.classList.add('hidden');
-                    errorState.classList.remove('hidden');
-                    return;
-                }
+            const requiresAccount = Boolean(currentFormSchema.requireAccount);
+            if (requiresAccount && !currentUser) {
+                authRequiredState.classList.remove('hidden');
+                return;
+            }
 
-                currentFormSchema = docSnap.data();
+            formTitle.innerText = currentFormSchema.title || 'استمارة تسجيل';
+            formDesc.innerText = currentFormSchema.description || '';
 
-                // التحقق مما إذا كانت الاستمارة مغلقة من لوحة الإدارة
-                if (currentFormSchema.isClosed) {
-                    loadingState.classList.add('hidden');
-                    closedState.classList.remove('hidden');
-                    return;
-                }
+            if (requiresAccount && currentUser) {
+                accountBadge.classList.remove('hidden');
+            } else {
+                accountBadge.classList.add('hidden');
+            }
 
-                formTitle.innerText = currentFormSchema.title || 'استمارة تسجيل';
-                formDesc.innerText = currentFormSchema.description || '';
-
+            if (!formRendered) {
                 const questions = currentFormSchema.questions || [];
                 fieldsContainer.innerHTML = questions.map((q, index) => {
                     let inputHtml = '';
                     if (q.type === 'select') {
                         inputHtml = `
-                            <select name="q_${index}" data-label="${q.label}" data-type="${q.type}" class="form-field w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-purple-600 outline-none text-sm transition bg-white font-bold">
+                            <select name="q_${index}" data-label="${esc(q.label)}" data-type="${esc(q.type)}" class="form-field w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-purple-600 outline-none text-sm transition bg-white font-bold">
                                 <option value="">-- اختر من القائمة --</option>
-                                ${(q.options || []).map(opt => `<option value="${opt}">${opt}</option>`).join('')}
+                                ${(q.options || []).map(opt => `<option value="${esc(opt)}">${esc(opt)}</option>`).join('')}
                             </select>`;
                     } else if (q.type === 'yesno') {
                         inputHtml = `
-                            <select name="q_${index}" data-label="${q.label}" data-type="${q.type}" class="form-field w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-purple-600 outline-none text-sm transition bg-white font-bold">
+                            <select name="q_${index}" data-label="${esc(q.label)}" data-type="${esc(q.type)}" class="form-field w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-purple-600 outline-none text-sm transition bg-white font-bold">
                                 <option value="">-- اختر الإجابة --</option>
                                 <option value="نعم">نعم</option>
                                 <option value="لا">لا</option>
@@ -203,31 +258,71 @@
                     } else {
                         const inputType = q.type === 'email' ? 'email' : 'text';
                         inputHtml = `
-                            <input type="${inputType}" name="q_${index}" data-label="${q.label}" data-type="${q.type}" placeholder="اكتب إجابتك هنا..."
+                            <input type="${inputType}" name="q_${index}" data-label="${esc(q.label)}" data-type="${esc(q.type)}" placeholder="اكتب إجابتك هنا..."
                                    class="form-field w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-purple-600 outline-none text-sm transition bg-white">`;
                     }
 
                     return `
                         <div class="space-y-1.5">
                             <label class="block text-xs font-bold text-slate-700">
-                                ${q.label} <span class="text-purple-600">*</span>
+                                ${esc(q.label)} <span class="text-purple-600">*</span>
                             </label>
                             ${inputHtml}
                         </div>
                     `;
                 }).join('');
+                formRendered = true;
+            }
 
-                loadingState.classList.add('hidden');
-                formCard.classList.remove('hidden');
+            formCard.classList.remove('hidden');
+        }
+
+        async function initForm() {
+            if (!formId) {
+                hideAllStates();
+                errorState.classList.remove('hidden');
+                return;
+            }
+
+            try {
+                const docSnap = await getDoc(doc(db, "custom_forms", formId));
+                if (!docSnap.exists()) {
+                    hideAllStates();
+                    errorState.classList.remove('hidden');
+                    return;
+                }
+
+                currentFormSchema = docSnap.data();
+                renderFormView();
             } catch (err) {
-                loadingState.classList.add('hidden');
+                hideAllStates();
                 errorState.classList.remove('hidden');
             }
         }
 
+        onAuthStateChanged(auth, (user) => {
+            currentUser = user || null;
+            if (headerUserBadge) {
+                if (currentUser && currentUser.email) {
+                    headerUserBadge.innerText = currentUser.email;
+                    headerUserBadge.classList.remove('hidden');
+                } else {
+                    headerUserBadge.classList.add('hidden');
+                }
+            }
+            if (currentFormSchema) {
+                renderFormView();
+            }
+        });
+
         dynamicForm.addEventListener('submit', async (e) => {
             e.preventDefault();
             if (!currentFormSchema) return;
+
+            if (currentFormSchema.requireAccount && !currentUser) {
+                renderFormView();
+                return;
+            }
 
             formMsg.classList.add('hidden');
             const fields = dynamicForm.querySelectorAll('.form-field');
@@ -238,7 +333,6 @@
                 const label = field.getAttribute('data-label');
                 const type = field.getAttribute('data-type');
 
-                // التحقق من الحقول الفارغة برسالة عربية واضحة
                 if (!val) {
                     formMsg.innerText = `عذراً، حقل (${label}) فارغ. يرجى ملء جميع الحقول المطلوبة للمتابعة.`;
                     formMsg.classList.remove('hidden');
@@ -247,7 +341,6 @@
                     return;
                 }
 
-                // التحقق من صحة البريد الإلكتروني برسالة عربية
                 if (type === 'email') {
                     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
                     if (!emailRegex.test(val)) {
@@ -266,10 +359,16 @@
             submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>جاري الإرسال...</span>';
 
             try {
-                await addDoc(collection(db, "custom_forms", formId, "responses"), {
+                const responsePayload = {
                     answers,
                     submittedAt: Date.now()
-                });
+                };
+                if (currentUser) {
+                    responsePayload.submittedByUid = currentUser.uid;
+                    responsePayload.submittedByEmail = currentUser.email || '';
+                }
+
+                await addDoc(collection(db, "custom_forms", formId, "responses"), responsePayload);
 
                 dynamicForm.classList.add('hidden');
                 successState.classList.remove('hidden');
