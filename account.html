@@ -300,11 +300,17 @@
                     <div class="grid sm:grid-cols-2 gap-3">
                         <div>
                             <label class="block text-xs font-bold text-slate-700 mb-1">رقم الهاتف *</label>
-                            <input type="tel" id="reg-phone" dir="ltr" inputmode="numeric" maxlength="14" placeholder="07XXXXXXXXX"
-                                   class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-purple-600 outline-none text-sm text-left">
+                            <div class="flex items-stretch gap-2" dir="ltr">
+                                <select id="reg-dial-code" aria-label="مفتاح الدولة"
+                                        class="dial-code-select px-2 py-2.5 rounded-xl border border-slate-200 focus:border-purple-600 outline-none text-xs font-extrabold bg-white shrink-0 max-w-[118px]">
+                                    <!-- يتم تعبئتها ديناميكياً بكافة الدول العربية + دول مختارة -->
+                                </select>
+                                <input type="tel" id="reg-phone" inputmode="numeric" maxlength="15" placeholder="7XXXXXXXXX"
+                                       class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-purple-600 outline-none text-sm text-left">
+                            </div>
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1">المحافظة</label>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">المحافظة / المدينة</label>
                             <input type="text" id="reg-city" placeholder="مثال: كربلاء"
                                    class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-purple-600 outline-none text-sm">
                         </div>
@@ -527,8 +533,14 @@
                         </div>
                         <div>
                             <label class="block text-[11px] font-bold text-slate-600 mb-1">رقم الهاتف</label>
-                            <input type="tel" id="profile-phone" dir="ltr" inputmode="numeric" maxlength="14" placeholder="07XXXXXXXXX"
-                                   class="w-full px-3.5 py-2 rounded-xl bg-white border border-purple-100 focus:border-purple-600 outline-none text-xs text-left">
+                            <div class="flex items-stretch gap-1.5" dir="ltr">
+                                <select id="profile-dial-code" aria-label="مفتاح الدولة"
+                                        class="dial-code-select px-2 py-2 rounded-xl bg-white border border-purple-100 focus:border-purple-600 outline-none text-[11px] font-extrabold shrink-0 max-w-[112px]">
+                                    <!-- يتم تعبئتها ديناميكياً بكافة الدول العربية + دول مختارة -->
+                                </select>
+                                <input type="tel" id="profile-phone" inputmode="numeric" maxlength="15" placeholder="7XXXXXXXXX"
+                                       class="w-full px-3 py-2 rounded-xl bg-white border border-purple-100 focus:border-purple-600 outline-none text-xs text-left">
+                            </div>
                         </div>
                         <div>
                             <label class="block text-[11px] font-bold text-slate-600 mb-1">التحصيل الدراسي</label>
@@ -551,7 +563,7 @@
                             </select>
                         </div>
                         <div>
-                            <label class="block text-[11px] font-bold text-slate-600 mb-1">المحافظة</label>
+                            <label class="block text-[11px] font-bold text-slate-600 mb-1">المحافظة / المدينة</label>
                             <input type="text" id="profile-city" placeholder="مثال: كربلاء"
                                    class="w-full px-3.5 py-2 rounded-xl bg-white border border-purple-100 focus:border-purple-600 outline-none text-xs">
                         </div>
@@ -811,6 +823,144 @@
         const CERT_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQNOhVQIEif-0FyS11UaWQlOOxVwu_lvMrV8zRUDTuqTRhCz5pcgNemtJlqZ-5lRE-6XiICy6MSeW-u/pub?gid=1069962653&single=true&output=csv';
         const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
+        // كافة الدول العربية الـ 22 + دول إضافية شائعة
+        const PHONE_COUNTRIES = [
+            { code: 'IQ', name: 'العراق', dial: '+964', flag: '🇮🇶' },
+            { code: 'AE', name: 'الإمارات', dial: '+971', flag: '🇦🇪' },
+            { code: 'SA', name: 'السعودية', dial: '+966', flag: '🇸🇦' },
+            { code: 'JO', name: 'الأردن', dial: '+962', flag: '🇯🇴' },
+            { code: 'KW', name: 'الكويت', dial: '+965', flag: '🇰🇼' },
+            { code: 'QA', name: 'قطر', dial: '+974', flag: '🇶🇦' },
+            { code: 'BH', name: 'البحرين', dial: '+973', flag: '🇧🇭' },
+            { code: 'OM', name: 'عُمان', dial: '+968', flag: '🇴🇲' },
+            { code: 'EG', name: 'مصر', dial: '+20', flag: '🇪🇬' },
+            { code: 'LB', name: 'لبنان', dial: '+961', flag: '🇱🇧' },
+            { code: 'SY', name: 'سوريا', dial: '+963', flag: '🇸🇾' },
+            { code: 'PS', name: 'فلسطين', dial: '+970', flag: '🇵🇸' },
+            { code: 'YE', name: 'اليمن', dial: '+967', flag: '🇾🇪' },
+            { code: 'SD', name: 'السودان', dial: '+249', flag: '🇸🇩' },
+            { code: 'LY', name: 'ليبيا', dial: '+218', flag: '🇱🇾' },
+            { code: 'TN', name: 'تونس', dial: '+216', flag: '🇹🇳' },
+            { code: 'DZ', name: 'الجزائر', dial: '+213', flag: '🇩🇿' },
+            { code: 'MA', name: 'المغرب', dial: '+212', flag: '🇲🇦' },
+            { code: 'MR', name: 'موريتانيا', dial: '+222', flag: '🇲🇷' },
+            { code: 'SO', name: 'الصومال', dial: '+252', flag: '🇸🇴' },
+            { code: 'DJ', name: 'جيبوتي', dial: '+253', flag: '🇩🇯' },
+            { code: 'KM', name: 'جزر القمر', dial: '+269', flag: '🇰🇲' },
+            { code: 'TR', name: 'تركيا', dial: '+90', flag: '🇹🇷' },
+            { code: 'IR', name: 'إيران', dial: '+98', flag: '🇮🇷' },
+            { code: 'US', name: 'الولايات المتحدة', dial: '+1', flag: '🇺🇸' },
+            { code: 'GB', name: 'المملكة المتحدة', dial: '+44', flag: '🇬🇧' },
+            { code: 'DE', name: 'ألمانيا', dial: '+49', flag: '🇩🇪' }
+        ];
+
+        const COUNTRY_TO_DIAL = Object.fromEntries(PHONE_COUNTRIES.map(c => [c.code, c.dial]));
+
+        const regDialSelect = document.getElementById('reg-dial-code');
+        const profileDialSelect = document.getElementById('profile-dial-code');
+        const regPhoneInput = document.getElementById('reg-phone');
+        const profilePhoneInput = document.getElementById('profile-phone');
+
+        const manualDialSelection = { reg: false, profile: false };
+
+        function populateDialSelects() {
+            const optionsHtml = PHONE_COUNTRIES.map(c =>
+                `<option value="${esc(c.dial)}" data-country="${esc(c.code)}" title="${esc(c.name)} (${esc(c.dial)})">${c.flag} ${esc(c.dial)} ${esc(c.name)}</option>`
+            ).join('');
+
+            [regDialSelect, profileDialSelect].forEach(sel => {
+                if (!sel) return;
+                sel.innerHTML = optionsHtml;
+                sel.value = '+964';
+            });
+        }
+
+        function sanitizeLocalDigits(raw) {
+            return String(raw || '').replace(/\D/g, '');
+        }
+
+        function stripLeadingDialOrZero(dialCode, rawPhone) {
+            const cleanDial = '+' + String(dialCode || '+964').replace(/\D/g, '');
+            let digits = sanitizeLocalDigits(rawPhone);
+            const dialDigits = cleanDial.slice(1);
+
+            if (digits.startsWith(dialDigits) && digits.length > dialDigits.length + 5) {
+                digits = digits.slice(dialDigits.length);
+            }
+            if (cleanDial === '+964' && digits.startsWith('0')) {
+                digits = digits.slice(1);
+            }
+            return digits;
+        }
+
+        function formatInternationalPhone(dialCode, rawPhone) {
+            const cleanDial = '+' + String(dialCode || '+964').replace(/\D/g, '');
+            const digits = stripLeadingDialOrZero(cleanDial, rawPhone);
+            return digits ? `${cleanDial}${digits}` : '';
+        }
+
+        function isValidPhoneWithDial(dialCode, rawPhone) {
+            const cleanDial = '+' + String(dialCode || '+964').replace(/\D/g, '');
+            const digits = stripLeadingDialOrZero(cleanDial, rawPhone);
+            if (cleanDial === '+964') {
+                return /^7\d{9}$/.test(digits);
+            }
+            return /^\d{7,13}$/.test(digits);
+        }
+
+        function parseStoredPhoneToDialAndLocal(storedPhone) {
+            const clean = String(storedPhone || '').trim();
+            if (!clean) return { dial: '+964', local: '' };
+
+            const sortedByLength = [...PHONE_COUNTRIES].sort((a, b) => b.dial.length - a.dial.length);
+            for (const c of sortedByLength) {
+                if (clean.startsWith(c.dial)) {
+                    return { dial: c.dial, local: clean.slice(c.dial.length) };
+                }
+            }
+            return { dial: '+964', local: clean.replace(/\D/g, '') };
+        }
+
+        async function autoDetectCountryDialCode() {
+            let detectedDial = '+964';
+
+            try {
+                const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+                if (tz === 'Asia/Baghdad') detectedDial = '+964';
+            } catch (e) {}
+
+            try {
+                const controller = new AbortController();
+                const timer = setTimeout(() => controller.abort(), 1800);
+                const res = await fetch('https://ipapi.co/json/', { signal: controller.signal });
+                clearTimeout(timer);
+                if (res.ok) {
+                    const info = await res.json();
+                    const code = String(info?.country_code || '').toUpperCase();
+                    if (COUNTRY_TO_DIAL[code]) {
+                        detectedDial = COUNTRY_TO_DIAL[code];
+                    }
+                }
+            } catch (e) {}
+
+            if (regDialSelect && !manualDialSelection.reg) {
+                regDialSelect.value = detectedDial;
+            }
+            if (profileDialSelect && !manualDialSelection.profile && !currentMemberData?.phone) {
+                profileDialSelect.value = detectedDial;
+            }
+        }
+
+        populateDialSelects();
+        regDialSelect?.addEventListener('change', () => { manualDialSelection.reg = true; });
+        profileDialSelect?.addEventListener('change', () => { manualDialSelection.profile = true; });
+        [regPhoneInput, profilePhoneInput].forEach(inp => {
+            inp?.addEventListener('input', () => {
+                inp.value = sanitizeLocalDigits(inp.value);
+            });
+        });
+        autoDetectCountryDialCode();
+
         function cleanCertText(val) {
             return String(val ?? '')
                 .replace(/""+/g, '"')
@@ -1039,19 +1189,6 @@
         const authModalSubtitle = document.getElementById('auth-modal-subtitle');
         const authSubmitBtn = document.getElementById('auth-submit-btn');
 
-        function sanitizePhone(raw) {
-            let s = String(raw || '').trim();
-            return s.startsWith('+') ? '+' + s.slice(1).replace(/\D/g, '') : s.replace(/\D/g, '');
-        }
-        function isValidIraqiPhone(phone) {
-            const clean = sanitizePhone(phone);
-            return /^07\d{9}$/.test(clean) || /^\+9647\d{9}$/.test(clean);
-        }
-
-        [document.getElementById('reg-phone'), document.getElementById('profile-phone')].forEach(inp => {
-            inp?.addEventListener('input', () => { inp.value = sanitizePhone(inp.value); });
-        });
-
         const regEducation = document.getElementById('reg-education');
         const regStageBox = document.getElementById('reg-stage-box');
         const regStage = document.getElementById('reg-stage');
@@ -1248,7 +1385,9 @@
                     document.getElementById('profile-name').value = data.fullName || '';
                     document.getElementById('profile-department').value = data.department || '';
                     document.getElementById('profile-university').value = data.university || '';
-                    document.getElementById('profile-phone').value = data.phone || '';
+                    const parsedPhone = parseStoredPhoneToDialAndLocal(data.phone || '');
+                    if (profileDialSelect) profileDialSelect.value = parsedPhone.dial;
+                    if (profilePhoneInput) profilePhoneInput.value = parsedPhone.local;
                     profileEducation.value = data.education || '';
                     toggleStageField(profileEducation, profileStageWrapper, profileStage);
                     profileStage.value = data.stage || '';
@@ -1521,14 +1660,18 @@
             const fullName = document.getElementById('profile-name').value.trim();
             const department = document.getElementById('profile-department').value;
             const university = document.getElementById('profile-university').value.trim();
-            const phone = sanitizePhone(document.getElementById('profile-phone').value);
+            const dialCode = profileDialSelect?.value || '+964';
+            const rawPhone = sanitizeLocalDigits(profilePhoneInput?.value || '');
+            const phone = rawPhone ? formatInternationalPhone(dialCode, rawPhone) : '';
             const education = profileEducation.value;
             const stage = education === 'طالب' ? profileStage.value : '';
             const city = document.getElementById('profile-city').value.trim();
 
-            if (phone && !isValidIraqiPhone(phone)) {
+            if (rawPhone && !isValidPhoneWithDial(dialCode, rawPhone)) {
                 statusEl.className = 'text-xs font-bold text-red-600';
-                statusEl.innerText = 'يرجى كتابة رقم هاتف صحيح وكامل (مثال: 07XXXXXXXXX)';
+                statusEl.innerText = dialCode === '+964'
+                    ? 'يرجى كتابة رقم هاتف عراقي صحيح (مثال: 7XXXXXXXXX أو 07XXXXXXXXX)'
+                    : 'يرجى كتابة رقم هاتف صحيح بعد اختيار مفتاح الدولة';
                 statusEl.classList.remove('hidden');
                 return;
             }
@@ -1567,19 +1710,23 @@
                 const fullName = document.getElementById('reg-name').value.trim();
                 const department = document.getElementById('reg-department').value;
                 const university = document.getElementById('reg-university').value.trim();
-                const phone = sanitizePhone(document.getElementById('reg-phone').value);
+                const dialCode = regDialSelect?.value || '+964';
+                const rawPhone = sanitizeLocalDigits(regPhoneInput?.value || '');
+                const phone = formatInternationalPhone(dialCode, rawPhone);
                 const education = regEducation.value;
                 const stage = regStage.value;
                 const city = document.getElementById('reg-city').value.trim();
                 const confirmPass = document.getElementById('auth-password-confirm').value;
 
-                if (!fullName || !department || !university || !phone || !education) {
+                if (!fullName || !department || !university || !rawPhone || !education) {
                     authErrorMsg.innerText = 'يرجى ملء الاسم، القسم، الجامعة، رقم الهاتف، والتحصيل الدراسي.';
                     authErrorMsg.classList.remove('hidden');
                     return;
                 }
-                if (!isValidIraqiPhone(phone)) {
-                    authErrorMsg.innerText = 'يرجى إدخال رقم هاتف صحيح وكامل (مثال: 07XXXXXXXXX).';
+                if (!isValidPhoneWithDial(dialCode, rawPhone)) {
+                    authErrorMsg.innerText = dialCode === '+964'
+                        ? 'يرجى إدخال رقم هاتف عراقي صحيح (مثال: 7XXXXXXXXX أو 07XXXXXXXXX).'
+                        : 'يرجى إدخال رقم هاتف صحيح بعد اختيار مفتاح الدولة.';
                     authErrorMsg.classList.remove('hidden');
                     return;
                 }
@@ -1981,3 +2128,4 @@
     </script>
 </body>
 </html>
+```[cite: 4]
