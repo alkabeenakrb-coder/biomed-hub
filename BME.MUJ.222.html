@@ -13,6 +13,8 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Font Awesome للأيقونات -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- مكتبة SheetJS لتصدير ملفات Excel الحقيقية (.xlsx) -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
     <!-- خط Tajawal -->
     <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
     <script>
@@ -322,7 +324,7 @@
                 <!-- نافذة استعراض ردود الاستمارة وتصدير إكسل -->
                 <div id="formResponsesModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
                     <div class="bg-white rounded-3xl max-w-4xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden border border-purple-100">
-                        <div class="p-4 bg-purple-900 text-white flex justify-between items-center">
+                        <div class="p-4 bg-purple-900 text-white flex justify-between items-center gap-2 flex-wrap">
                             <div>
                                 <h3 id="modalFormTitle" class="font-extrabold text-sm">ردود الاستمارة</h3>
                                 <p id="modalResponsesCount" class="text-[11px] text-purple-200">0 رد مسجل</p>
@@ -587,6 +589,7 @@
         let localForms = [];
         let currentActiveResponses = [];
         let currentActiveFormTitle = '';
+        let currentActiveFormQuestions = [];
 
         const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -1260,6 +1263,31 @@
             renderForms();
         };
 
+        function getOrderedFormColumns(formId, responses) {
+            const formObj = localForms.find(f => f.id === formId);
+            const schemaLabels = Array.isArray(formObj?.questions)
+                ? formObj.questions.map(q => String(q?.label || '').trim()).filter(Boolean)
+                : [];
+
+            const extraLabels = [];
+            (responses || []).forEach(r => {
+                Object.keys(r?.answers || {}).forEach(k => {
+                    const cleanKey = String(k || '').trim();
+                    if (cleanKey && !schemaLabels.includes(cleanKey) && !extraLabels.includes(cleanKey)) {
+                        extraLabels.push(cleanKey);
+                    }
+                });
+            });
+
+            return [...schemaLabels, ...extraLabels];
+        }
+
+        function formatSubmittedTimestamp(ts) {
+            if (!ts) return '-';
+            const dt = new Date(Number(ts));
+            return Number.isNaN(dt.getTime()) ? '-' : dt.toLocaleString('ar-IQ');
+        }
+
         window.viewFormResponses = async function(formId, formTitle) {
             currentActiveFormTitle = formTitle;
             const modal = document.getElementById('formResponsesModal');
@@ -1274,35 +1302,50 @@
 
             try {
                 const snap = await getDocs(collection(db, "custom_forms", formId, "responses"));
-                currentActiveResponses = [];
-                snap.forEach(d => currentActiveResponses.push(d.data()));
-                countEl.innerText = `${currentActiveResponses.length} رد مسجل حتى الآن`;
+                const rawList = [];
+                snap.forEach(d => rawList.push({ id: d.id, ...d.data() }));
+
+                // فرز زمني واضح حسب تاريخ الإرسال (من الأقدم للأحدث)
+                rawList.sort((a, b) => Number(a?.submittedAt || 0) - Number(b?.submittedAt || 0));
+                currentActiveResponses = rawList;
+                currentActiveFormQuestions = getOrderedFormColumns(formId, currentActiveResponses);
+
+                countEl.innerText = `${currentActiveResponses.length} رد مسجل (مرتب حسب التاريخ)`;
 
                 if (!currentActiveResponses.length) {
                     contentEl.innerHTML = '<p class="text-center text-xs text-slate-400 py-8">لا توجد ردود مسجلة حتى الآن.</p>';
                     return;
                 }
 
+                const columns = currentActiveFormQuestions;
+
                 contentEl.innerHTML = `
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-right border-collapse text-xs">
+                    <div class="overflow-x-auto rounded-2xl border border-purple-100">
+                        <table class="w-full text-right border-collapse text-xs whitespace-nowrap">
                             <thead>
                                 <tr class="bg-purple-50 text-purple-900 border-b border-purple-200">
-                                    <th class="p-2.5">وقت التسجيل</th>
-                                    ${Object.keys(currentActiveResponses[0].answers || {}).map(k => `<th class="p-2.5">${esc(k)}</th>`).join('')}
+                                    <th class="p-3">#</th>
+                                    <th class="p-3">وقت التسجيل</th>
+                                    <th class="p-3">حساب المرسل</th>
+                                    ${columns.map(label => `<th class="p-3">${esc(label)}</th>`).join('')}
                                 </tr>
                             </thead>
-                            <tbody class="divide-y divide-slate-100">
-                                ${currentActiveResponses.map(r => `
-                                    <tr class="hover:bg-purple-50/20">
-                                        <td class="p-2.5 text-slate-500 text-[11px]">${new Date(r.submittedAt || Date.now()).toLocaleString('ar-IQ')}</td>
-                                        ${Object.values(r.answers || {}).map(val => `<td class="p-2.5 font-bold text-slate-800">${esc(val)}</td>`).join('')}
-                                    </tr>
-                                `).join('')}
+                            <tbody class="divide-y divide-slate-100 bg-white">
+                                ${currentActiveResponses.map((r, idx) => {
+                                    const ans = r?.answers || {};
+                                    return `
+                                    <tr class="hover:bg-purple-50/20 transition">
+                                        <td class="p-3 text-slate-400 font-bold">${idx + 1}</td>
+                                        <td class="p-3 text-slate-600 text-[11px]" dir="ltr">${esc(formatSubmittedTimestamp(r?.submittedAt))}</td>
+                                        <td class="p-3 text-slate-500 text-[11px]" dir="ltr">${esc(r?.submittedByEmail || '-')}</td>
+                                        ${columns.map(label => `<td class="p-3 font-bold text-slate-800">${esc(ans[label] ?? '')}</td>`).join('')}
+                                    </tr>`;
+                                }).join('')}
                             </tbody>
                         </table>
                     </div>`;
             } catch (err) {
+                console.error("Error loading form responses:", err);
                 contentEl.innerHTML = '<p class="text-center text-xs text-red-500 py-8">تعذر تحميل الردود.</p>';
             }
         };
@@ -1312,23 +1355,40 @@
                 alert('لا توجد ردود لتصديرها.');
                 return;
             }
-            const headers = ['وقت التسجيل', ...Object.keys(currentActiveResponses[0].answers || {})];
-            let csvContent = '\uFEFF' + headers.join(',') + '\n';
+            if (typeof window.XLSX === 'undefined') {
+                alert('مكتبة Excel غير محمّلة حالياً، تحقق من اتصال الإنترنت.');
+                return;
+            }
 
-            currentActiveResponses.forEach(r => {
-                const timeStr = `"${new Date(r.submittedAt || Date.now()).toLocaleString('ar-IQ')}"`;
-                const vals = Object.values(r.answers || {}).map(v => `"${String(v).replace(/"/g, '""')}"`);
-                csvContent += [timeStr, ...vals].join(',') + '\n';
+            const sortedRows = [...currentActiveResponses].sort(
+                (a, b) => Number(a?.submittedAt || 0) - Number(b?.submittedAt || 0)
+            );
+            const columns = currentActiveFormQuestions.length
+                ? currentActiveFormQuestions
+                : Array.from(new Set(sortedRows.flatMap(r => Object.keys(r?.answers || {}))));
+
+            const sheetRows = sortedRows.map((r, idx) => {
+                const ans = r?.answers || {};
+                const rowObj = {
+                    '#': idx + 1,
+                    'وقت التسجيل': formatSubmittedTimestamp(r?.submittedAt),
+                    'حساب المرسل': r?.submittedByEmail || ''
+                };
+                columns.forEach(label => {
+                    rowObj[label] = ans[label] ?? '';
+                });
+                return rowObj;
             });
 
-            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `${currentActiveFormTitle}_الردود.csv`;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
+            const ws = window.XLSX.utils.json_to_sheet(sheetRows);
+            const wb = window.XLSX.utils.book_new();
+            window.XLSX.utils.book_append_sheet(wb, ws, 'الردود');
+
+            const safeTitle = String(currentActiveFormTitle || 'الردود')
+                .replace(/[\\/:*?"<>|]+/g, '_')
+                .trim() || 'الردود';
+
+            window.XLSX.writeFile(wb, `${safeTitle}.xlsx`);
         });
 
         document.getElementById('closeModalBtn').addEventListener('click', () => document.getElementById('formResponsesModal').classList.add('hidden'));
@@ -1590,44 +1650,30 @@
                 alert('لا يوجد مسجلون لتصديرهم.');
                 return;
             }
-            const headers = [
-                'التسلسل',
-                'الاسم الثلاثي',
-                'البريد الإلكتروني',
-                'رقم الهاتف',
-                'القسم',
-                'الجامعة / المعهد',
-                'المحافظة',
-                'حالة الحضور',
-                'وقت التسجيل'
-            ];
-            let csvContent = '\uFEFF' + headers.join(',') + '\n';
+            if (typeof window.XLSX === 'undefined') {
+                alert('مكتبة Excel غير محمّلة حالياً، تحقق من اتصال الإنترنت.');
+                return;
+            }
 
-            currentWsRegistrations.forEach((r, idx) => {
-                const row = [
-                    idx + 1,
-                    `"${String(r.fullName || '').replace(/"/g, '""')}"`,
-                    `"${String(r.email || '').replace(/"/g, '""')}"`,
-                    `"${String(r.phone || '').replace(/"/g, '""')}"`,
-                    `"${String(r.department || '').replace(/"/g, '""')}"`,
-                    `"${String(r.university || '').replace(/"/g, '""')}"`,
-                    `"${String(r.city || '').replace(/"/g, '""')}"`,
-                    `"${r.attended ? 'حاضر' : 'غير مؤشر'}"`,
-                    `"${r.createdAt ? new Date(r.createdAt).toLocaleString('ar-IQ') : '-'}"`
-                ];
-                csvContent += row.join(',') + '\n';
-            });
+            const sortedRegs = [...currentWsRegistrations].sort((a, b) => Number(a?.createdAt || 0) - Number(b?.createdAt || 0));
+            const rowsForSheet = sortedRegs.map((r, idx) => ({
+                'التسلسل': idx + 1,
+                'الاسم الثلاثي': r.fullName || '',
+                'البريد الإلكتروني': r.email || '',
+                'رقم الهاتف': r.phone || '',
+                'القسم': r.department || '',
+                'الجامعة / المعهد': r.university || '',
+                'المحافظة': r.city || '',
+                'حالة الحضور': r.attended ? 'حاضر' : 'غير مؤشر',
+                'وقت التسجيل': r.createdAt ? new Date(r.createdAt).toLocaleString('ar-IQ') : '-'
+            }));
 
-            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            const safeTitle = (currentWsForRegs?.title || 'الورشة').replace(/[\\/:*?"<>|]/g, '_');
-            a.href = url;
-            a.download = `مسجلين_${safeTitle}.csv`;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            setTimeout(() => URL.revokeObjectURL(url), 4000);
+            const ws = window.XLSX.utils.json_to_sheet(rowsForSheet);
+            const wb = window.XLSX.utils.book_new();
+            window.XLSX.utils.book_append_sheet(wb, ws, 'المسجلون');
+
+            const safeTitle = String(currentWsForRegs?.title || 'الورشة').replace(/[\\/:*?"<>|]/g, '_');
+            window.XLSX.writeFile(wb, `مسجلين_${safeTitle}.xlsx`);
         });
 
         document.getElementById('notifyWsRegsBtn')?.addEventListener('click', async () => {
@@ -1844,3 +1890,6 @@
     </script>
 </body>
 </html>
+```[cite: 5]
+
+بعد رفع الملف وتجربة التصدير، إذا بقيت أي حالة قديمة من ردود قديمة لا تملك `submittedAt`، ستأخذ `0` وتُوضع في بداية القائمة تلقائياً. تحب نجعل الترتيب الافتراضي من **الأحدث إلى الأقدم** بدل الأقدم للأحدث؟
