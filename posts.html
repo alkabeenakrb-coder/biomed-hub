@@ -3,11 +3,18 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>تغطية الفعاليات | BioMed Hub</title>
+    <title data-i18n="meta.title">تغطية الفعاليات | BioMed Hub</title>
     <link rel="icon" type="image/png" href="M.png">
-    <!-- تطبيق الوضع الداكن فوراً قبل الرسم لتجنب الوميض -->
+    <!-- تطبيق اللغة والاتجاه والوضع الداكن فوراً قبل الرسم لتجنب الوميض -->
     <script>
         (function () {
+            try {
+                const savedLang = localStorage.getItem('bmh_lang_mode');
+                const lang = (savedLang === 'en' || savedLang === 'ar') ? savedLang : 'ar';
+                document.documentElement.lang = lang;
+                document.documentElement.dir = lang === 'en' ? 'ltr' : 'rtl';
+            } catch (e) {}
+
             try {
                 const saved = localStorage.getItem('bmh_theme_mode');
                 const sysDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
@@ -21,8 +28,8 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Font Awesome للأيقونات -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <!-- خط Tajawal -->
-    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <!-- خطوط Tajawal للعربية و Inter للإنجليزية -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
     <script>
         tailwind.config = {
             theme: {
@@ -42,7 +49,60 @@
         }
     </script>
     <style>
-        body { font-family: 'Tajawal', sans-serif; }
+        body { font-family: 'Tajawal', 'Inter', sans-serif; }
+        html[lang="en"] body { font-family: 'Inter', 'Tajawal', sans-serif; }
+
+        .bmh-ecg-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 28px;
+            z-index: 60;
+            pointer-events: none;
+            background: linear-gradient(to bottom, rgba(255,255,255,0.96), rgba(245,243,255,0.75));
+            backdrop-filter: blur(6px);
+            border-bottom: 1px solid rgba(124, 58, 237, 0.14);
+            display: flex;
+            align-items: center;
+            padding: 0 12px;
+            gap: 8px;
+        }
+        .bmh-ecg-svg {
+            width: 100%;
+            height: 20px;
+            overflow: visible;
+        }
+        .bmh-ecg-path {
+            fill: none;
+            stroke: #7c3aed;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            stroke-dasharray: 420;
+            stroke-dashoffset: 420;
+            transition: stroke-dashoffset 0.12s linear;
+        }
+        .bmh-ecg-ghost {
+            fill: none;
+            stroke: rgba(124, 58, 237, 0.16);
+            stroke-width: 1.5;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+        .bmh-ecg-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 9999px;
+            background: #7c3aed;
+            box-shadow: 0 0 8px rgba(124, 58, 237, 0.8);
+            flex-shrink: 0;
+            animation: bmhPulseDot 1.6s infinite ease-in-out;
+        }
+        @keyframes bmhPulseDot {
+            0%, 100% { transform: scale(0.85); opacity: 0.7; }
+            50% { transform: scale(1.35); opacity: 1; }
+        }
 
         /* الوضع الداكن */
         html.dark {
@@ -51,6 +111,10 @@
         html.dark body {
             background-color: #090612;
             color: #e2e8f0;
+        }
+        html.dark .bmh-ecg-bar {
+            background: linear-gradient(to bottom, rgba(15, 10, 30, 0.96), rgba(30, 16, 58, 0.8));
+            border-bottom-color: rgba(167, 139, 250, 0.22);
         }
 
         /* تثبيت خلفية اللوغو بيضاء حتى تبرز بالوضع الداكن */
@@ -62,6 +126,7 @@
         }
 
         html.dark nav,
+        html.dark #mobile-menu,
         html.dark footer,
         html.dark main > div.bg-white,
         html.dark main > div > a.bg-white,
@@ -70,6 +135,10 @@
         html.dark #guest-notif-modal > div {
             background-color: #120d24 !important;
             border-color: rgba(167, 139, 250, 0.18) !important;
+        }
+        html.dark #mobile-menu .bmh-mobile-panel {
+            background-color: #181130 !important;
+            border-color: rgba(167, 139, 250, 0.2) !important;
         }
 
         html.dark #posts-search-input {
@@ -92,121 +161,170 @@
         }
     </style>
 </head>
-<body class="bg-purple-50/30 text-slate-800 antialiased min-h-screen flex flex-col">
+<body class="bg-purple-50/30 text-slate-800 antialiased min-h-screen flex flex-col pt-7">
 
-    <!-- Navbar -->
-    <nav class="w-full bg-white border-b border-purple-100 py-4 px-6 sticky top-0 z-50">
-        <div class="max-w-5xl mx-auto flex justify-between items-center">
-            <a href="index.html" class="flex items-center gap-3">
-                <img src="M.png" alt="BioMed Hub" class="w-10 h-10 object-contain">
-                <div>
-                    <h1 class="font-extrabold text-lg text-purple-900">BioMed Hub</h1>
-                    <p class="text-xs text-purple-600 font-medium">منصة الهندسة الطبية</p>
+    <!-- مؤشر نبض المنصة (ECG) -->
+    <div class="bmh-ecg-bar" aria-hidden="true">
+        <span class="bmh-ecg-dot"></span>
+        <svg class="bmh-ecg-svg" viewBox="0 0 400 24" preserveAspectRatio="none">
+            <path class="bmh-ecg-ghost" d="M0,12 L85,12 L102,12 L112,4 L122,21 L132,7 L140,12 L225,12 L242,12 L252,4 L262,21 L272,7 L280,12 L400,12" />
+            <path id="bmh-ecg-progress" class="bmh-ecg-path" d="M0,12 L85,12 L102,12 L112,4 L122,21 L132,7 L140,12 L225,12 L242,12 L252,4 L262,21 L272,7 L280,12 L400,12" />
+        </svg>
+    </div>
+
+    <!-- Navbar المرتب على سطر واحد متوازن مع زر تبديل اللغة AR / EN -->
+    <nav class="w-full bg-white/95 backdrop-blur border-b border-purple-100 py-3 px-4 lg:px-6 sticky top-7 z-50">
+        <div class="max-w-7xl mx-auto flex items-center justify-between gap-3">
+            <a href="index.html" class="flex items-center gap-2.5 shrink-0">
+                <img src="M.png" alt="BioMed Hub" class="w-10 h-10 object-contain shrink-0">
+                <div class="leading-tight">
+                    <h1 class="font-extrabold text-base lg:text-lg text-purple-900 whitespace-nowrap" data-i18n="brand.name">BioMed Hub</h1>
+                    <p class="text-[11px] text-purple-600 font-semibold whitespace-nowrap" data-i18n="brand.tagline">منصة الهندسة الطبية</p>
                 </div>
             </a>
 
-            <div class="hidden md:flex items-center gap-5">
-                <a href="index.html" class="text-slate-600 hover:text-purple-600 font-bold text-xs transition">الرئيسية</a>
-                <a href="index.html#workshops" class="text-slate-600 hover:text-purple-600 font-bold text-xs transition">الورش التدريبية</a>
-                <a href="posts.html" class="text-purple-700 font-extrabold text-xs">تغطية الفعاليات</a>
-                <a href="index.html#contact" class="text-slate-600 hover:text-purple-600 font-bold text-xs transition">تواصل معنا</a>
+            <div class="hidden md:flex items-center justify-between flex-1 gap-3 min-w-0">
+                <div class="flex items-center gap-1 lg:gap-1.5 xl:gap-2 shrink-0">
+                    <a href="index.html" class="px-2.5 py-1.5 rounded-lg text-slate-700 hover:text-purple-700 hover:bg-purple-50 font-bold text-xs whitespace-nowrap transition" data-i18n="nav.home">الرئيسية</a>
+                    <a href="workshops.html" class="px-2.5 py-1.5 rounded-lg text-slate-700 hover:text-purple-700 hover:bg-purple-50 font-bold text-xs whitespace-nowrap transition" data-i18n="nav.workshops">الورش التدريبية</a>
+                    <a href="posts.html" class="px-2.5 py-1.5 rounded-lg bg-purple-50 text-purple-800 font-extrabold text-xs whitespace-nowrap transition" data-i18n="nav.posts">تغطية الفعاليات</a>
+                    <a href="index.html#contact" class="px-2.5 py-1.5 rounded-lg text-slate-700 hover:text-purple-700 hover:bg-purple-50 font-bold text-xs whitespace-nowrap transition" data-i18n="nav.contact">تواصل معنا</a>
+                </div>
 
-                <!-- زر تبديل الوضع الداكن / الفاتح -->
-                <button id="theme-toggle-btn" type="button" aria-label="تبديل الوضع الداكن" class="bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 px-3 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5">
-                    <i id="theme-toggle-icon" class="fa-solid fa-moon text-purple-600"></i>
-                    <span id="theme-toggle-text">داكن</span>
-                </button>
+                <div class="flex items-center gap-1.5 lg:gap-2 shrink-0">
+                    <!-- زر تبديل اللغة العربية / الإنجليزية -->
+                    <button id="lang-toggle-btn" type="button" aria-label="Switch Language" class="bg-purple-50 hover:bg-purple-100 text-purple-900 border border-purple-200 px-3 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap shrink-0 transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-globe text-purple-600"></i>
+                        <span id="lang-toggle-text">EN</span>
+                    </button>
 
-                <!-- زر الإشعارات -->
-                <button id="nav-notifications-btn" type="button" class="relative bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5">
-                    <i class="fa-solid fa-bell text-purple-600"></i>
-                    <span>الإشعارات</span>
-                    <span id="nav-notif-count" class="hidden bg-purple-600 text-white text-[10px] font-extrabold px-1.5 py-0.5 rounded-full leading-none">0</span>
-                </button>
+                    <!-- زر تبديل الوضع الداكن / الفاتح -->
+                    <button id="theme-toggle-btn" type="button" aria-label="تبديل الوضع الداكن" class="bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition flex items-center gap-1.5">
+                        <i id="theme-toggle-icon" class="fa-solid fa-moon text-purple-600"></i>
+                        <span id="theme-toggle-text">داكن</span>
+                    </button>
 
-                <!-- أزرار الحساب -->
-                <button id="nav-auth-btn" type="button" class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-xl text-xs font-bold transition shadow-sm flex items-center gap-1.5">
-                    <i class="fa-solid fa-user"></i>
-                    <span>تسجيل الدخول</span>
-                </button>
-                <a href="account.html" id="nav-account-btn" class="hidden bg-purple-900 hover:bg-purple-800 text-white px-4 py-2 rounded-xl text-xs font-bold transition shadow-sm flex items-center gap-1.5">
-                    <i class="fa-solid fa-user-check"></i>
-                    <span>حسابي</span>
-                </a>
-                <button id="nav-logout-btn" type="button" class="hidden bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-2 rounded-xl text-xs font-bold transition" title="تسجيل الخروج">
-                    <i class="fa-solid fa-right-from-bracket"></i>
-                </button>
+                    <!-- زر الإشعارات -->
+                    <button id="nav-notifications-btn" type="button" class="relative bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-bell text-purple-600"></i>
+                        <span data-i18n="nav.notifications">الإشعارات</span>
+                        <span id="nav-notif-count" dir="ltr" class="hidden bg-purple-600 text-white text-[10px] font-extrabold px-1.5 py-0.5 rounded-full leading-none">0</span>
+                    </button>
+
+                    <!-- أزرار الحساب -->
+                    <button id="nav-auth-btn" type="button" class="bg-purple-600 hover:bg-purple-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition shadow-sm flex items-center gap-1.5">
+                        <i class="fa-solid fa-user"></i>
+                        <span data-i18n="nav.login">تسجيل الدخول</span>
+                    </button>
+                    <a href="account.html" id="nav-account-btn" class="hidden bg-purple-900 hover:bg-purple-800 text-white px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition shadow-sm flex items-center gap-1.5">
+                        <i class="fa-solid fa-user-check"></i>
+                        <span data-i18n="nav.account">حسابي</span>
+                    </a>
+                    <button id="nav-logout-btn" type="button" class="hidden bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 px-2.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition" data-i18n-title="nav.logout" title="تسجيل الخروج">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                    </button>
+                </div>
             </div>
 
-            <button id="menu-btn" class="md:hidden text-purple-900 text-2xl focus:outline-none p-1">
+            <button id="menu-btn" type="button" aria-label="فتح القائمة" class="md:hidden w-10 h-10 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-900 border border-purple-200 flex items-center justify-center text-lg focus:outline-none shrink-0 transition">
                 <i class="fa-solid fa-bars"></i>
             </button>
         </div>
 
-        <div id="mobile-menu" class="hidden md:hidden bg-white border-t border-purple-100 px-6 py-4 space-y-3 mt-3 shadow-lg">
-            <a href="index.html" onclick="toggleMenu()" class="block text-slate-700 hover:text-purple-600 font-bold text-sm">الرئيسية</a>
-            <a href="index.html#workshops" onclick="toggleMenu()" class="block text-slate-700 hover:text-purple-600 font-bold text-sm">الورش التدريبية</a>
-            <a href="posts.html" onclick="toggleMenu()" class="block text-purple-700 font-extrabold text-sm">تغطية الفعاليات</a>
-            <a href="index.html#contact" onclick="toggleMenu()" class="block text-slate-700 hover:text-purple-600 font-bold text-sm">تواصل معنا</a>
+        <div id="mobile-menu" class="hidden md:hidden bg-white border-t border-purple-100 px-4 py-4 mt-3 space-y-4 shadow-xl rounded-b-2xl">
+            <div class="bmh-mobile-panel bg-purple-50/50 border border-purple-100 rounded-2xl p-2 space-y-1">
+                <a href="index.html" onclick="toggleMenu()" class="block px-3 py-2.5 rounded-xl text-slate-700 hover:bg-white hover:text-purple-700 font-bold text-xs transition" data-i18n="nav.home">الرئيسية</a>
+                <a href="workshops.html" onclick="toggleMenu()" class="block px-3 py-2.5 rounded-xl text-slate-700 hover:bg-white hover:text-purple-700 font-bold text-xs transition" data-i18n="nav.workshops">الورش التدريبية</a>
+                <a href="posts.html" onclick="toggleMenu()" class="block px-3 py-2.5 rounded-xl bg-white text-purple-800 font-extrabold text-xs transition" data-i18n="nav.posts">تغطية الفعاليات</a>
+                <a href="index.html#contact" onclick="toggleMenu()" class="block px-3 py-2.5 rounded-xl text-slate-700 hover:bg-white hover:text-purple-700 font-bold text-xs transition" data-i18n="nav.contact">تواصل معنا</a>
+            </div>
 
-            <button id="mobile-theme-toggle-btn" type="button" class="w-full bg-purple-50 text-purple-800 border border-purple-200 text-center py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5">
-                <i id="mobile-theme-toggle-icon" class="fa-solid fa-moon text-purple-600"></i>
-                <span id="mobile-theme-toggle-text">الوضع الداكن</span>
-            </button>
+            <div class="bmh-mobile-panel bg-purple-50/50 border border-purple-100 rounded-2xl p-3 space-y-2.5">
+                <button id="mobile-lang-toggle-btn" type="button" class="w-full bg-white hover:bg-purple-50 text-purple-900 border border-purple-200 px-3.5 py-2.5 rounded-xl font-bold text-xs flex items-center justify-between transition">
+                    <span class="flex items-center gap-2">
+                        <i class="fa-solid fa-globe text-purple-600"></i>
+                        <span id="mobile-lang-toggle-text">Switch to English (EN)</span>
+                    </span>
+                    <span class="text-[10px] text-purple-600 font-extrabold" data-i18n="mobile.langBadge">اللغة</span>
+                </button>
 
-            <button id="mobile-notifications-btn" type="button" class="w-full bg-purple-50 text-purple-800 border border-purple-200 text-center py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5">
-                <i class="fa-solid fa-bell text-purple-600"></i>
-                <span>الإشعارات</span>
-                <span id="mobile-notif-count" class="hidden bg-purple-600 text-white text-[10px] font-extrabold px-1.5 py-0.5 rounded-full leading-none">0</span>
-            </button>
+                <button id="mobile-theme-toggle-btn" type="button" class="w-full bg-white hover:bg-purple-50 text-purple-900 border border-purple-200 px-3.5 py-2.5 rounded-xl font-bold text-xs flex items-center justify-between transition">
+                    <span class="flex items-center gap-2">
+                        <i id="mobile-theme-toggle-icon" class="fa-solid fa-moon text-purple-600"></i>
+                        <span id="mobile-theme-toggle-text">الوضع الداكن</span>
+                    </span>
+                    <span class="text-[10px] text-purple-600 font-extrabold" data-i18n="mobile.themeBadge">المظهر</span>
+                </button>
 
-            <button id="mobile-auth-btn" type="button" class="w-full bg-purple-600 text-white text-center py-2.5 rounded-xl font-bold text-xs shadow-sm flex items-center justify-center gap-1.5">
-                <i class="fa-solid fa-user"></i>
-                <span>تسجيل الدخول</span>
-            </button>
-            <a href="account.html" id="mobile-account-btn" class="hidden w-full bg-purple-900 text-white text-center py-2.5 rounded-xl font-bold text-xs shadow-sm flex items-center justify-center gap-1.5">
-                <i class="fa-solid fa-user-check"></i>
-                <span>حسابي</span>
-            </a>
-            <button id="mobile-logout-btn" type="button" class="hidden w-full bg-slate-100 text-slate-700 text-center py-2 rounded-xl font-bold text-xs">
-                تسجيل الخروج
-            </button>
+                <button id="mobile-notifications-btn" type="button" class="w-full bg-white hover:bg-purple-50 text-purple-900 border border-purple-200 px-3.5 py-2.5 rounded-xl font-bold text-xs flex items-center justify-between transition">
+                    <span class="flex items-center gap-2">
+                        <i class="fa-solid fa-bell text-purple-600"></i>
+                        <span data-i18n="nav.notifications">الإشعارات</span>
+                    </span>
+                    <span id="mobile-notif-count" dir="ltr" class="hidden bg-purple-600 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full leading-none">0</span>
+                </button>
+
+                <div class="pt-1 space-y-2">
+                    <button id="mobile-auth-btn" type="button" class="w-full bg-purple-600 hover:bg-purple-700 text-white text-center py-2.5 rounded-xl font-extrabold text-xs shadow-sm flex items-center justify-center gap-1.5 transition">
+                        <i class="fa-solid fa-user"></i>
+                        <span data-i18n="nav.login">تسجيل الدخول</span>
+                    </button>
+                    <a href="account.html" id="mobile-account-btn" class="hidden w-full bg-purple-900 hover:bg-purple-800 text-white text-center py-2.5 rounded-xl font-extrabold text-xs shadow-sm flex items-center justify-center gap-1.5 transition">
+                        <i class="fa-solid fa-user-check"></i>
+                        <span data-i18n="nav.account">حسابي</span>
+                    </a>
+                    <button id="mobile-logout-btn" type="button" class="hidden w-full bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-center py-2 rounded-xl font-bold text-xs">
+                        <span data-i18n="nav.logout">تسجيل الخروج</span>
+                    </button>
+                </div>
+            </div>
         </div>
     </nav>
 
     <!-- المحتوى الرئيسي -->
     <main class="flex-1 py-10 px-6 max-w-4xl w-full mx-auto space-y-6">
-        <div class="flex items-center justify-between flex-wrap gap-2">
-            <a href="index.html" class="inline-flex items-center gap-2 text-xs font-bold text-purple-700 hover:text-purple-900 bg-white border border-purple-100 px-3.5 py-2 rounded-xl shadow-sm transition">
-                <i class="fa-solid fa-arrow-right"></i>
-                <span>العودة للصفحة الرئيسية</span>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <a href="index.html" class="inline-flex items-center gap-2 text-xs font-bold text-purple-700 hover:text-purple-900 bg-white border border-purple-100 px-3.5 py-2 rounded-xl shadow-sm transition w-fit">
+                <i class="fa-solid fa-arrow-right rtl:inline hidden"></i>
+                <i class="fa-solid fa-arrow-left ltr:inline hidden"></i>
+                <span data-i18n="posts.backHome">العودة للصفحة الرئيسية</span>
             </a>
-            <span id="posts-total-badge" class="text-[11px] bg-purple-100 text-purple-800 font-bold px-3 py-1 rounded-full">0 تغطية</span>
+
+            <div class="flex items-center gap-2 flex-wrap">
+                <div class="inline-flex items-center gap-2 bg-white border border-purple-200/80 px-3 py-1.5 rounded-full shadow-xs w-fit">
+                    <img src="Ministry_of_Youth_and_Sports_(Iraq).png" alt="Ministry of Youth and Sports Iraq" class="w-5 h-5 object-contain rounded-full">
+                    <span class="text-[11px] font-bold text-purple-900" data-i18n="ministry.short">معتمد من وزارة الشباب والرياضة - دائرة الرعاية العلمية</span>
+                </div>
+                <span id="posts-total-badge" class="text-[11px] bg-purple-100 text-purple-800 font-bold px-3 py-1 rounded-full">0 تغطية</span>
+            </div>
         </div>
 
         <header class="text-center space-y-2 py-2">
-            <span class="bg-purple-100 text-purple-800 text-xs font-bold px-3 py-1 rounded-full">أرشيف التغطيات</span>
-            <h2 class="text-2xl sm:text-3xl font-black text-purple-900">تغطية المعارض والمؤتمرات والورش</h2>
-            <p class="text-slate-500 text-xs">جميع ملخصات وصور مشاركات وتغطيات BioMed Hub الميدانية والرقمية</p>
+            <span class="bg-purple-100 text-purple-800 text-xs font-bold px-3 py-1 rounded-full" data-i18n="posts.badge">أرشيف التغطيات</span>
+            <h2 class="text-2xl sm:text-3xl font-black text-purple-900" data-i18n="posts.heading">تغطية المعارض والمؤتمرات والورش</h2>
+            <p class="text-slate-500 text-xs" data-i18n="posts.sub">جميع ملخصات وصور مشاركات وتغطيات BioMed Hub الميدانية والرقمية</p>
         </header>
 
         <!-- بحث سريع -->
         <div class="bg-white rounded-2xl border border-purple-100 p-3 shadow-sm">
             <div class="relative">
-                <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute right-3.5 top-1/2 -translate-y-1/2"></i>
-                <input id="posts-search-input" type="text" placeholder="ابحث في عنوان التغطية أو تفاصيلها..."
-                       class="w-full pr-9 pl-4 py-2 rounded-xl bg-purple-50/40 border border-purple-100 focus:border-purple-600 outline-none text-xs">
+                <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute top-1/2 -translate-y-1/2 start-3.5"></i>
+                <input id="posts-search-input" type="text" data-i18n-placeholder="posts.searchPh" placeholder="ابحث في عنوان التغطية أو تفاصيلها..."
+                       class="w-full ps-9 pe-4 py-2 rounded-xl bg-purple-50/40 border border-purple-100 focus:border-purple-600 outline-none text-xs">
             </div>
         </div>
 
         <div id="all-posts-container" class="space-y-6">
-            <div class="text-center text-slate-400 py-8 text-xs">جاري تحميل التغطيات...</div>
+            <div class="text-center text-slate-400 py-8 text-xs" data-i18n="posts.loading">جاري تحميل التغطيات...</div>
         </div>
     </main>
 
     <!-- Footer -->
     <footer class="py-8 px-6 text-center bg-white border-t border-purple-100 mt-10">
-        <p class="text-slate-400 text-xs">BioMed Hub &copy; 2026</p>
+        <div class="max-w-md mx-auto space-y-2">
+            <p class="text-[11px] text-slate-500 font-bold" data-i18n="ministry.short">معتمد من وزارة الشباب والرياضة - دائرة الرعاية العلمية</p>
+            <p dir="ltr" class="text-slate-400 text-xs">BioMed Hub &copy; 2026</p>
+        </div>
     </footer>
 
     <!-- نافذة تنبيه الإشعارات للزائر غير المسجل -->
@@ -216,16 +334,16 @@
                 <i class="fa-solid fa-bell"></i>
             </div>
             <div class="space-y-1">
-                <h3 class="text-base font-black text-purple-900">سجل الدخول لتصلك الإشعارات</h3>
-                <p class="text-xs text-slate-500 leading-relaxed">
+                <h3 class="text-base font-black text-purple-900" data-i18n="guestNotif.title">سجل الدخول لتصلك الإشعارات</h3>
+                <p class="text-xs text-slate-500 leading-relaxed" data-i18n="guestNotif.body">
                     سجل دخولك أو أنشئ حساباً في BioMed Hub حتى تصلك إشعارات الورش الجديدة والفعاليات والشهادات.
                 </p>
             </div>
             <div class="flex items-center gap-2 pt-1">
-                <button id="guest-notif-close" type="button" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 py-2.5 rounded-xl text-xs font-bold transition">
+                <button id="guest-notif-close" type="button" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 py-2.5 rounded-xl text-xs font-bold transition" data-i18n="common.close">
                     إغلاق
                 </button>
-                <a href="account.html" class="flex-1 bg-purple-600 hover:bg-purple-700 text-white py-2.5 rounded-xl text-xs font-bold transition shadow-sm text-center">
+                <a href="account.html" class="flex-1 bg-purple-600 hover:bg-purple-700 text-white py-2.5 rounded-xl text-xs font-bold transition shadow-sm text-center" data-i18n="nav.login">
                     تسجيل الدخول
                 </a>
             </div>
@@ -238,7 +356,7 @@
             &times;
         </button>
 
-        <div id="lightbox-counter" style="position: fixed; top: 22px; right: 20px; background: rgba(255,255,255,0.15); color: white; border: 1px solid rgba(255,255,255,0.2); padding: 4px 14px; border-radius: 9999px; font-size: 13px; font-weight: bold; z-index: 10002;">
+        <div id="lightbox-counter" dir="ltr" style="position: fixed; top: 22px; right: 20px; background: rgba(255,255,255,0.15); color: white; border: 1px solid rgba(255,255,255,0.2); padding: 4px 14px; border-radius: 9999px; font-size: 13px; font-weight: bold; z-index: 10002;">
             1 / 1
         </div>
 
@@ -253,6 +371,122 @@
         </button>
     </div>
 
+    <!-- نظام الترجمة الفوري (i18n Dictionary) + تبديل اللغة -->
+    <script>
+        (function () {
+            const LANG_KEY = 'bmh_lang_mode';
+
+            const TRANSLATIONS = {
+                ar: {
+                    'meta.title': 'تغطية الفعاليات | BioMed Hub',
+                    'brand.name': 'BioMed Hub',
+                    'brand.tagline': 'منصة الهندسة الطبية',
+                    'nav.home': 'الرئيسية',
+                    'nav.workshops': 'الورش التدريبية',
+                    'nav.posts': 'تغطية الفعاليات',
+                    'nav.contact': 'تواصل معنا',
+                    'nav.notifications': 'الإشعارات',
+                    'nav.login': 'تسجيل الدخول',
+                    'nav.account': 'حسابي',
+                    'nav.logout': 'تسجيل الخروج',
+                    'mobile.langBadge': 'اللغة',
+                    'mobile.themeBadge': 'المظهر',
+                    'mobile.switchLangText': 'Switch to English (EN)',
+                    'ministry.short': 'معتمد من وزارة الشباب والرياضة - دائرة الرعاية العلمية',
+                    'posts.backHome': 'العودة للصفحة الرئيسية',
+                    'posts.badge': 'أرشيف التغطيات',
+                    'posts.heading': 'تغطية المعارض والمؤتمرات والورش',
+                    'posts.sub': 'جميع ملخصات وصور مشاركات وتغطيات BioMed Hub الميدانية والرقمية',
+                    'posts.searchPh': 'ابحث في عنوان التغطية أو تفاصيلها...',
+                    'posts.loading': 'جاري تحميل التغطيات...',
+                    'guestNotif.title': 'سجل الدخول لتصلك الإشعارات',
+                    'guestNotif.body': 'سجل دخولك أو أنشئ حساباً في BioMed Hub حتى تصلك إشعارات الورش الجديدة والفعاليات والشهادات.',
+                    'common.close': 'إغلاق'
+                },
+                en: {
+                    'meta.title': 'Event Coverage | BioMed Hub',
+                    'brand.name': 'BioMed Hub',
+                    'brand.tagline': 'Biomedical Engineering Hub',
+                    'nav.home': 'Home',
+                    'nav.workshops': 'Workshops',
+                    'nav.posts': 'Event Coverage',
+                    'nav.contact': 'Contact Us',
+                    'nav.notifications': 'Notifications',
+                    'nav.login': 'Sign In',
+                    'nav.account': 'My Account',
+                    'nav.logout': 'Sign Out',
+                    'mobile.langBadge': 'Language',
+                    'mobile.themeBadge': 'Theme',
+                    'mobile.switchLangText': 'التبديل إلى العربية (AR)',
+                    'ministry.short': 'Accredited by Ministry of Youth and Sports - Scientific Care Directorate',
+                    'posts.backHome': 'Back to Home',
+                    'posts.badge': 'Coverage Archive',
+                    'posts.heading': 'Exhibitions, Conferences & Workshops Coverage',
+                    'posts.sub': 'Summaries and photos from BioMed Hub field and online events and coverages',
+                    'posts.searchPh': 'Search coverage title or details...',
+                    'posts.loading': 'Loading event coverages...',
+                    'guestNotif.title': 'Sign In to Receive Notifications',
+                    'guestNotif.body': 'Sign in or create an account on BioMed Hub to receive alerts about new workshops, events, and certificates.',
+                    'common.close': 'Close'
+                }
+            };
+
+            function getCurrentLang() {
+                return document.documentElement.lang === 'en' ? 'en' : 'ar';
+            }
+
+            window.bmhT = function (key, fallback = '') {
+                const lang = getCurrentLang();
+                return (TRANSLATIONS[lang] && TRANSLATIONS[lang][key]) || (TRANSLATIONS.ar && TRANSLATIONS.ar[key]) || fallback || key;
+            };
+
+            function applyTranslations(lang) {
+                const dict = TRANSLATIONS[lang] || TRANSLATIONS.ar;
+                document.documentElement.lang = lang;
+                document.documentElement.dir = lang === 'en' ? 'ltr' : 'rtl';
+
+                document.querySelectorAll('[data-i18n]').forEach(el => {
+                    const k = el.getAttribute('data-i18n');
+                    if (dict[k] !== undefined) el.textContent = dict[k];
+                });
+
+                document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+                    const k = el.getAttribute('data-i18n-placeholder');
+                    if (dict[k] !== undefined) el.setAttribute('placeholder', dict[k]);
+                });
+
+                document.querySelectorAll('[data-i18n-title]').forEach(el => {
+                    const k = el.getAttribute('data-i18n-title');
+                    if (dict[k] !== undefined) el.setAttribute('title', dict[k]);
+                });
+
+                const desktopBtnText = document.getElementById('lang-toggle-text');
+                if (desktopBtnText) desktopBtnText.textContent = lang === 'en' ? 'AR' : 'EN';
+
+                const mobileBtnText = document.getElementById('mobile-lang-toggle-text');
+                if (mobileBtnText) mobileBtnText.textContent = dict['mobile.switchLangText'] || (lang === 'en' ? 'التبديل إلى العربية (AR)' : 'Switch to English (EN)');
+
+                window.dispatchEvent(new CustomEvent('bmh:langchange', { detail: { lang } }));
+            }
+
+            function toggleLanguage() {
+                const next = getCurrentLang() === 'en' ? 'ar' : 'en';
+                try {
+                    localStorage.setItem(LANG_KEY, next);
+                } catch (e) {}
+                applyTranslations(next);
+            }
+
+            applyTranslations(getCurrentLang());
+
+            document.getElementById('lang-toggle-btn')?.addEventListener('click', toggleLanguage);
+            document.getElementById('mobile-lang-toggle-btn')?.addEventListener('click', () => {
+                document.getElementById('mobile-menu')?.classList.add('hidden');
+                toggleLanguage();
+            });
+        })();
+    </script>
+
     <!-- سكريبت تبديل الوضع الداكن (مشترك بنفس مفتاح index.html) -->
     <script>
         (function () {
@@ -265,14 +499,33 @@
             const mIcon = document.getElementById('mobile-theme-toggle-icon');
             const mLabel = document.getElementById('mobile-theme-toggle-text');
 
+            function getThemeLabels(isDark) {
+                const isEn = root.lang === 'en';
+                if (isEn) {
+                    return {
+                        desktop: isDark ? 'Light' : 'Dark',
+                        mobile: isDark ? 'Light Mode' : 'Dark Mode'
+                    };
+                }
+                return {
+                    desktop: isDark ? 'فاتح' : 'داكن',
+                    mobile: isDark ? 'الوضع الأصلي' : 'الوضع الداكن'
+                };
+            }
+
             function syncUI(isDark) {
+                const t = getThemeLabels(isDark);
                 if (icon) icon.className = isDark ? 'fa-solid fa-sun text-amber-400' : 'fa-solid fa-moon text-purple-600';
-                if (label) label.innerText = isDark ? 'فاتح' : 'داكن';
+                if (label) label.innerText = t.desktop;
                 if (mIcon) mIcon.className = isDark ? 'fa-solid fa-sun text-amber-400' : 'fa-solid fa-moon text-purple-600';
-                if (mLabel) mLabel.innerText = isDark ? 'الوضع الأصلي' : 'الوضع الداكن';
+                if (mLabel) mLabel.innerText = t.mobile;
             }
 
             syncUI(root.classList.contains('dark'));
+
+            window.addEventListener('bmh:langchange', () => {
+                syncUI(root.classList.contains('dark'));
+            });
 
             function toggleTheme() {
                 const nextDark = !root.classList.contains('dark');
@@ -293,6 +546,28 @@
                     syncUI(isDark);
                 }
             });
+        })();
+    </script>
+
+    <!-- Script مؤشر النبض -->
+    <script>
+        (function () {
+            const path = document.getElementById('bmh-ecg-progress');
+            if (!path) return;
+            const totalLen = path.getTotalLength ? path.getTotalLength() : 420;
+            path.style.strokeDasharray = totalLen;
+            path.style.strokeDashoffset = totalLen;
+
+            function updatePulse() {
+                const doc = document.documentElement;
+                const maxScroll = doc.scrollHeight - doc.clientHeight;
+                const progress = maxScroll > 0 ? Math.min(1, Math.max(0, window.scrollY / maxScroll)) : 0.25;
+                path.style.strokeDashoffset = totalLen * (1 - progress);
+            }
+
+            window.addEventListener('scroll', updatePulse, { passive: true });
+            window.addEventListener('resize', updatePulse);
+            updatePulse();
         })();
     </script>
 
@@ -420,6 +695,8 @@
         const app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
         const db = getFirestore(app);
         const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        const isEn = () => document.documentElement.lang === 'en';
+        const localeDate = () => isEn() ? 'en-GB' : 'ar-IQ';
 
         let allPosts = [];
 
@@ -516,16 +793,17 @@
         function renderPosts(list) {
             const container = document.getElementById('all-posts-container');
             const badge = document.getElementById('posts-total-badge');
-            if (badge) badge.innerText = `${list.length} تغطية`;
+            const en = isEn();
+            if (badge) badge.innerText = en ? `${list.length} Coverages` : `${list.length} تغطية`;
 
             if (!list.length) {
-                container.innerHTML = '<div class="bg-white rounded-3xl border border-purple-100 p-8 text-center text-slate-400 text-xs">لا توجد تغطيات مطابقة حالياً.</div>';
+                container.innerHTML = `<div class="bg-white rounded-3xl border border-purple-100 p-8 text-center text-slate-400 text-xs">${en ? 'No matching coverages found.' : 'لا توجد تغطيات مطابقة حالياً.'}</div>`;
                 return;
             }
 
             container.innerHTML = list.map(p => {
-                const badgeText = (p.tag || p.category || '').trim() || 'تغطية فعالية';
-                const dateText = (p.postDate || '').trim() || (p.createdAt ? new Date(p.createdAt).toLocaleDateString('ar-IQ') : '');
+                const badgeText = (p.tag || p.category || '').trim() || (en ? 'Event Coverage' : 'تغطية فعالية');
+                const dateText = (p.postDate || '').trim() || (p.createdAt ? new Date(p.createdAt).toLocaleDateString(localeDate()) : '');
                 const imgs = parseImages(p);
                 let imagesHtml = '';
                 if (imgs.length === 1) {
@@ -539,7 +817,7 @@
                     <div class="p-6 space-y-3">
                         <div class="flex items-center justify-between gap-2 flex-wrap">
                             <span class="bg-purple-100 text-purple-800 text-[11px] font-bold px-3 py-1 rounded-full">${esc(badgeText)}</span>
-                            ${dateText ? `<span class="text-[11px] text-slate-400 font-medium"><i class="fa-regular fa-calendar ml-1"></i> ${esc(dateText)}</span>` : ''}
+                            ${dateText ? `<span class="text-[11px] text-slate-400 font-medium"><i class="fa-regular fa-calendar me-1"></i> ${esc(dateText)}</span>` : ''}
                         </div>
                         <h3 class="text-lg font-black text-purple-900">${esc(p.title)}</h3>
                         <p class="text-sm text-slate-600 leading-relaxed whitespace-pre-line">${esc(p.body)}</p>
@@ -559,8 +837,8 @@
             });
         }
 
-        document.getElementById('posts-search-input')?.addEventListener('input', (e) => {
-            const q = e.target.value.trim().toLowerCase();
+        function applySearchFilter() {
+            const q = (document.getElementById('posts-search-input')?.value || '').trim().toLowerCase();
             if (!q) {
                 renderPosts(allPosts);
                 return;
@@ -571,6 +849,12 @@
                 String(p.tag || p.category || '').toLowerCase().includes(q)
             );
             renderPosts(filtered);
+        }
+
+        document.getElementById('posts-search-input')?.addEventListener('input', applySearchFilter);
+
+        window.addEventListener('bmh:langchange', () => {
+            applySearchFilter();
         });
 
         async function loadAllPosts() {
@@ -580,7 +864,7 @@
                 renderPosts(allPosts);
             } catch (e) {
                 console.error('خطأ في جلب التغطيات:', e);
-                document.getElementById('all-posts-container').innerHTML = '<div class="text-center text-red-500 py-6 text-xs">تعذر تحميل التغطيات حالياً.</div>';
+                document.getElementById('all-posts-container').innerHTML = `<div class="text-center text-red-500 py-6 text-xs">${isEn() ? 'Could not load coverages right now.' : 'تعذر تحميل التغطيات حالياً.'}</div>`;
             }
         }
         loadAllPosts();
