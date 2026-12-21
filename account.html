@@ -3,11 +3,18 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>حسابي | BioMed Hub</title>
+    <title data-i18n="meta.title">حسابي | BioMed Hub</title>
     <link rel="icon" type="image/png" href="M.png">
-    <!-- تطبيق الوضع الداكن فوراً قبل الرسم لتجنب الوميض -->
+    <!-- تطبيق اللغة والاتجاه والوضع الداكن فوراً قبل الرسم لتجنب الوميض -->
     <script>
         (function () {
+            try {
+                const savedLang = localStorage.getItem('bmh_lang_mode');
+                const lang = (savedLang === 'en' || savedLang === 'ar') ? savedLang : 'ar';
+                document.documentElement.lang = lang;
+                document.documentElement.dir = lang === 'en' ? 'ltr' : 'rtl';
+            } catch (e) {}
+
             try {
                 const saved = localStorage.getItem('bmh_theme_mode');
                 const sysDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
@@ -23,8 +30,8 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <!-- مكتبة توليد باركود QR -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-    <!-- خط Tajawal -->
-    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <!-- خطوط Tajawal للعربية و Inter للإنجليزية -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
     <script>
         tailwind.config = {
             theme: {
@@ -44,7 +51,60 @@
         }
     </script>
     <style>
-        body { font-family: 'Tajawal', sans-serif; }
+        body { font-family: 'Tajawal', 'Inter', sans-serif; }
+        html[lang="en"] body { font-family: 'Inter', 'Tajawal', sans-serif; }
+
+        .bmh-ecg-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 28px;
+            z-index: 60;
+            pointer-events: none;
+            background: linear-gradient(to bottom, rgba(255,255,255,0.96), rgba(245,243,255,0.75));
+            backdrop-filter: blur(6px);
+            border-bottom: 1px solid rgba(124, 58, 237, 0.14);
+            display: flex;
+            align-items: center;
+            padding: 0 12px;
+            gap: 8px;
+        }
+        .bmh-ecg-svg {
+            width: 100%;
+            height: 20px;
+            overflow: visible;
+        }
+        .bmh-ecg-path {
+            fill: none;
+            stroke: #7c3aed;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            stroke-dasharray: 420;
+            stroke-dashoffset: 420;
+            transition: stroke-dashoffset 0.12s linear;
+        }
+        .bmh-ecg-ghost {
+            fill: none;
+            stroke: rgba(124, 58, 237, 0.16);
+            stroke-width: 1.5;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+        .bmh-ecg-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 9999px;
+            background: #7c3aed;
+            box-shadow: 0 0 8px rgba(124, 58, 237, 0.8);
+            flex-shrink: 0;
+            animation: bmhPulseDot 1.6s infinite ease-in-out;
+        }
+        @keyframes bmhPulseDot {
+            0%, 100% { transform: scale(0.85); opacity: 0.7; }
+            50% { transform: scale(1.35); opacity: 1; }
+        }
 
         /* بطاقة الهوية بقياس ID-1 القياسي (85.60mm x 53.98mm) */
         .bmh-id1-card {
@@ -91,6 +151,10 @@
             background-color: #090612;
             color: #e2e8f0;
         }
+        html.dark .bmh-ecg-bar {
+            background: linear-gradient(to bottom, rgba(15, 10, 30, 0.96), rgba(30, 16, 58, 0.8));
+            border-bottom-color: rgba(167, 139, 250, 0.22);
+        }
 
         /* تثبيت خلفية اللوغو بيضاء حتى تبرز بالوضع الداكن */
         html.dark nav img[alt="BioMed Hub"] {
@@ -101,6 +165,7 @@
         }
 
         html.dark nav,
+        html.dark #mobile-menu,
         html.dark footer,
         html.dark main > div.bg-white,
         html.dark main > div > a.bg-white,
@@ -109,6 +174,10 @@
         html.dark #member-account-section > div.bg-white {
             background-color: #120d24 !important;
             border-color: rgba(167, 139, 250, 0.18) !important;
+        }
+        html.dark #mobile-menu .bmh-mobile-panel {
+            background-color: #181130 !important;
+            border-color: rgba(167, 139, 250, 0.2) !important;
         }
 
         html.dark #member-account-section .bg-purple-50\/40,
@@ -154,102 +223,145 @@
         }
     </style>
 </head>
-<body class="bg-purple-50/30 text-slate-800 antialiased min-h-screen flex flex-col">
+<body class="bg-purple-50/30 text-slate-800 antialiased min-h-screen flex flex-col pt-7">
 
-    <!-- Navbar -->
-    <nav class="w-full bg-white border-b border-purple-100 py-4 px-6 sticky top-0 z-50">
-        <div class="max-w-5xl mx-auto flex justify-between items-center">
-            <a href="index.html" class="flex items-center gap-3">
-                <img src="M.png" alt="BioMed Hub" class="w-10 h-10 object-contain">
-                <div>
-                    <h1 class="font-extrabold text-lg text-purple-900">BioMed Hub</h1>
-                    <p class="text-xs text-purple-600 font-medium">منصة الهندسة الطبية</p>
+    <!-- مؤشر نبض المنصة (ECG) -->
+    <div class="bmh-ecg-bar" aria-hidden="true">
+        <span class="bmh-ecg-dot"></span>
+        <svg class="bmh-ecg-svg" viewBox="0 0 400 24" preserveAspectRatio="none">
+            <path class="bmh-ecg-ghost" d="M0,12 L85,12 L102,12 L112,4 L122,21 L132,7 L140,12 L225,12 L242,12 L252,4 L262,21 L272,7 L280,12 L400,12" />
+            <path id="bmh-ecg-progress" class="bmh-ecg-path" d="M0,12 L85,12 L102,12 L112,4 L122,21 L132,7 L140,12 L225,12 L242,12 L252,4 L262,21 L272,7 L280,12 L400,12" />
+        </svg>
+    </div>
+
+    <!-- Navbar المرتب على سطر واحد متوازن مع زر تبديل اللغة AR / EN -->
+    <nav class="w-full bg-white/95 backdrop-blur border-b border-purple-100 py-3 px-4 lg:px-6 sticky top-7 z-50">
+        <div class="max-w-7xl mx-auto flex items-center justify-between gap-3">
+            <a href="index.html" class="flex items-center gap-2.5 shrink-0">
+                <img src="M.png" alt="BioMed Hub" class="w-10 h-10 object-contain shrink-0">
+                <div class="leading-tight">
+                    <h1 class="font-extrabold text-base lg:text-lg text-purple-900 whitespace-nowrap" data-i18n="brand.name">BioMed Hub</h1>
+                    <p class="text-[11px] text-purple-600 font-semibold whitespace-nowrap" data-i18n="brand.tagline">منصة الهندسة الطبية</p>
                 </div>
             </a>
 
-            <div class="hidden md:flex items-center gap-5">
-                <a href="index.html" class="text-slate-600 hover:text-purple-600 font-bold text-xs transition">الرئيسية</a>
-                <a href="index.html#workshops" class="text-slate-600 hover:text-purple-600 font-bold text-xs transition">الورش التدريبية</a>
-                <a href="index.html#posts" class="text-slate-600 hover:text-purple-600 font-bold text-xs transition">تغطية الفعاليات</a>
-                <a href="index.html#contact" class="text-slate-600 hover:text-purple-600 font-bold text-xs transition">تواصل معنا</a>
+            <div class="hidden md:flex items-center justify-between flex-1 gap-3 min-w-0">
+                <div class="flex items-center gap-1 lg:gap-1.5 xl:gap-2 shrink-0">
+                    <a href="index.html" class="px-2.5 py-1.5 rounded-lg text-slate-700 hover:text-purple-700 hover:bg-purple-50 font-bold text-xs whitespace-nowrap transition" data-i18n="nav.home">الرئيسية</a>
+                    <a href="workshops.html" class="px-2.5 py-1.5 rounded-lg text-slate-700 hover:text-purple-700 hover:bg-purple-50 font-bold text-xs whitespace-nowrap transition" data-i18n="nav.workshops">الورش التدريبية</a>
+                    <a href="posts.html" class="px-2.5 py-1.5 rounded-lg text-slate-700 hover:text-purple-700 hover:bg-purple-50 font-bold text-xs whitespace-nowrap transition" data-i18n="nav.posts">تغطية الفعاليات</a>
+                    <a href="index.html#contact" class="px-2.5 py-1.5 rounded-lg text-slate-700 hover:text-purple-700 hover:bg-purple-50 font-bold text-xs whitespace-nowrap transition" data-i18n="nav.contact">تواصل معنا</a>
+                </div>
 
-                <!-- زر تبديل الوضع الداكن / الفاتح -->
-                <button id="theme-toggle-btn" type="button" aria-label="تبديل الوضع الداكن" class="bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 px-3 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5">
-                    <i id="theme-toggle-icon" class="fa-solid fa-moon text-purple-600"></i>
-                    <span id="theme-toggle-text">داكن</span>
-                </button>
+                <div class="flex items-center gap-1.5 lg:gap-2 shrink-0">
+                    <!-- زر تبديل اللغة العربية / الإنجليزية -->
+                    <button id="lang-toggle-btn" type="button" aria-label="Switch Language" class="bg-purple-50 hover:bg-purple-100 text-purple-900 border border-purple-200 px-3 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap shrink-0 transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-globe text-purple-600"></i>
+                        <span id="lang-toggle-text">EN</span>
+                    </button>
 
-                <!-- زر الإشعارات -->
-                <button id="nav-notifications-btn" type="button" class="relative bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5">
-                    <i class="fa-solid fa-bell text-purple-600"></i>
-                    <span>الإشعارات</span>
-                    <span id="nav-notif-count" class="hidden bg-purple-600 text-white text-[10px] font-extrabold px-1.5 py-0.5 rounded-full leading-none">0</span>
-                </button>
+                    <!-- زر تبديل الوضع الداكن / الفاتح -->
+                    <button id="theme-toggle-btn" type="button" aria-label="تبديل الوضع الداكن" class="bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition flex items-center gap-1.5">
+                        <i id="theme-toggle-icon" class="fa-solid fa-moon text-purple-600"></i>
+                        <span id="theme-toggle-text">داكن</span>
+                    </button>
 
-                <!-- أزرار الحساب -->
-                <button id="nav-auth-btn" type="button" class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-xl text-xs font-bold transition shadow-sm flex items-center gap-1.5">
-                    <i class="fa-solid fa-user"></i>
-                    <span>تسجيل الدخول</span>
-                </button>
-                <a href="account.html" id="nav-account-btn" class="hidden bg-purple-900 hover:bg-purple-800 text-white px-4 py-2 rounded-xl text-xs font-bold transition shadow-sm flex items-center gap-1.5">
-                    <i class="fa-solid fa-user-check"></i>
-                    <span>حسابي</span>
-                </a>
-                <button id="nav-logout-btn" type="button" class="hidden bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-2 rounded-xl text-xs font-bold transition" title="تسجيل الخروج">
-                    <i class="fa-solid fa-right-from-bracket"></i>
-                </button>
+                    <!-- زر الإشعارات -->
+                    <button id="nav-notifications-btn" type="button" class="relative bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-bell text-purple-600"></i>
+                        <span data-i18n="nav.notifications">الإشعارات</span>
+                        <span id="nav-notif-count" dir="ltr" class="hidden bg-purple-600 text-white text-[10px] font-extrabold px-1.5 py-0.5 rounded-full leading-none">0</span>
+                    </button>
+
+                    <!-- أزرار الحساب -->
+                    <button id="nav-auth-btn" type="button" class="bg-purple-600 hover:bg-purple-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition shadow-sm flex items-center gap-1.5">
+                        <i class="fa-solid fa-user"></i>
+                        <span data-i18n="nav.login">تسجيل الدخول</span>
+                    </button>
+                    <a href="account.html" id="nav-account-btn" class="hidden bg-purple-900 hover:bg-purple-800 text-white px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition shadow-sm flex items-center gap-1.5">
+                        <i class="fa-solid fa-user-check"></i>
+                        <span data-i18n="nav.account">حسابي</span>
+                    </a>
+                    <button id="nav-logout-btn" type="button" class="hidden bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 px-2.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition" data-i18n-title="nav.logout" title="تسجيل الخروج">
+                        <i class="fa-solid fa-right-from-bracket"></i>
+                    </button>
+                </div>
             </div>
 
-            <button id="menu-btn" class="md:hidden text-purple-900 text-2xl focus:outline-none p-1">
+            <button id="menu-btn" type="button" aria-label="فتح القائمة" class="md:hidden w-10 h-10 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-900 border border-purple-200 flex items-center justify-center text-lg focus:outline-none shrink-0 transition">
                 <i class="fa-solid fa-bars"></i>
             </button>
         </div>
 
-        <div id="mobile-menu" class="hidden md:hidden bg-white border-t border-purple-100 px-6 py-4 space-y-3 mt-3 shadow-lg">
-            <a href="index.html" class="block text-slate-700 hover:text-purple-600 font-bold text-sm">الرئيسية</a>
-            <a href="index.html#workshops" class="block text-slate-700 hover:text-purple-600 font-bold text-sm">الورش التدريبية</a>
-            <a href="index.html#posts" class="block text-slate-700 hover:text-purple-600 font-bold text-sm">تغطية الفعاليات</a>
-            <a href="index.html#contact" class="block text-slate-700 hover:text-purple-600 font-bold text-sm">تواصل معنا</a>
+        <div id="mobile-menu" class="hidden md:hidden bg-white border-t border-purple-100 px-4 py-4 mt-3 space-y-4 shadow-xl rounded-b-2xl">
+            <div class="bmh-mobile-panel bg-purple-50/50 border border-purple-100 rounded-2xl p-2 space-y-1">
+                <a href="index.html" class="block px-3 py-2.5 rounded-xl text-slate-700 hover:bg-white hover:text-purple-700 font-bold text-xs transition" data-i18n="nav.home">الرئيسية</a>
+                <a href="workshops.html" class="block px-3 py-2.5 rounded-xl text-slate-700 hover:bg-white hover:text-purple-700 font-bold text-xs transition" data-i18n="nav.workshops">الورش التدريبية</a>
+                <a href="posts.html" class="block px-3 py-2.5 rounded-xl text-slate-700 hover:bg-white hover:text-purple-700 font-bold text-xs transition" data-i18n="nav.posts">تغطية الفعاليات</a>
+                <a href="index.html#contact" class="block px-3 py-2.5 rounded-xl text-slate-700 hover:bg-white hover:text-purple-700 font-bold text-xs transition" data-i18n="nav.contact">تواصل معنا</a>
+            </div>
 
-            <button id="mobile-theme-toggle-btn" type="button" class="w-full bg-purple-50 text-purple-800 border border-purple-200 text-center py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5">
-                <i id="mobile-theme-toggle-icon" class="fa-solid fa-moon text-purple-600"></i>
-                <span id="mobile-theme-toggle-text">الوضع الداكن</span>
-            </button>
+            <div class="bmh-mobile-panel bg-purple-50/50 border border-purple-100 rounded-2xl p-3 space-y-2.5">
+                <button id="mobile-lang-toggle-btn" type="button" class="w-full bg-white hover:bg-purple-50 text-purple-900 border border-purple-200 px-3.5 py-2.5 rounded-xl font-bold text-xs flex items-center justify-between transition">
+                    <span class="flex items-center gap-2">
+                        <i class="fa-solid fa-globe text-purple-600"></i>
+                        <span id="mobile-lang-toggle-text">Switch to English (EN)</span>
+                    </span>
+                    <span class="text-[10px] text-purple-600 font-extrabold" data-i18n="mobile.langBadge">اللغة</span>
+                </button>
 
-            <button id="mobile-notifications-btn" type="button" class="w-full bg-purple-50 text-purple-800 border border-purple-200 text-center py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5">
-                <i class="fa-solid fa-bell text-purple-600"></i>
-                <span>الإشعارات</span>
-                <span id="mobile-notif-count" class="hidden bg-purple-600 text-white text-[10px] font-extrabold px-1.5 py-0.5 rounded-full leading-none">0</span>
-            </button>
+                <button id="mobile-theme-toggle-btn" type="button" class="w-full bg-white hover:bg-purple-50 text-purple-900 border border-purple-200 px-3.5 py-2.5 rounded-xl font-bold text-xs flex items-center justify-between transition">
+                    <span class="flex items-center gap-2">
+                        <i id="mobile-theme-toggle-icon" class="fa-solid fa-moon text-purple-600"></i>
+                        <span id="mobile-theme-toggle-text">الوضع الداكن</span>
+                    </span>
+                    <span class="text-[10px] text-purple-600 font-extrabold" data-i18n="mobile.themeBadge">المظهر</span>
+                </button>
 
-            <button id="mobile-auth-btn" type="button" class="w-full bg-purple-600 text-white text-center py-2.5 rounded-xl font-bold text-xs shadow-sm flex items-center justify-center gap-1.5">
-                <i class="fa-solid fa-user"></i>
-                <span>تسجيل الدخول</span>
-            </button>
-            <a href="account.html" id="mobile-account-btn" class="hidden w-full bg-purple-900 text-white text-center py-2.5 rounded-xl font-bold text-xs shadow-sm flex items-center justify-center gap-1.5">
-                <i class="fa-solid fa-user-check"></i>
-                <span>حسابي</span>
-            </a>
-            <button id="mobile-logout-btn" type="button" class="hidden w-full bg-slate-100 text-slate-700 text-center py-2 rounded-xl font-bold text-xs">
-                تسجيل الخروج
-            </button>
+                <button id="mobile-notifications-btn" type="button" class="w-full bg-white hover:bg-purple-50 text-purple-900 border border-purple-200 px-3.5 py-2.5 rounded-xl font-bold text-xs flex items-center justify-between transition">
+                    <span class="flex items-center gap-2">
+                        <i class="fa-solid fa-bell text-purple-600"></i>
+                        <span data-i18n="nav.notifications">الإشعارات</span>
+                    </span>
+                    <span id="mobile-notif-count" dir="ltr" class="hidden bg-purple-600 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full leading-none">0</span>
+                </button>
+
+                <div class="pt-1 space-y-2">
+                    <button id="mobile-auth-btn" type="button" class="w-full bg-purple-600 hover:bg-purple-700 text-white text-center py-2.5 rounded-xl font-extrabold text-xs shadow-sm flex items-center justify-center gap-1.5 transition">
+                        <i class="fa-solid fa-user"></i>
+                        <span data-i18n="nav.login">تسجيل الدخول</span>
+                    </button>
+                    <a href="account.html" id="mobile-account-btn" class="hidden w-full bg-purple-900 hover:bg-purple-800 text-white text-center py-2.5 rounded-xl font-extrabold text-xs shadow-sm flex items-center justify-center gap-1.5 transition">
+                        <i class="fa-solid fa-user-check"></i>
+                        <span data-i18n="nav.account">حسابي</span>
+                    </a>
+                    <button id="mobile-logout-btn" type="button" class="hidden w-full bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-center py-2 rounded-xl font-bold text-xs">
+                        <span data-i18n="nav.logout">تسجيل الخروج</span>
+                    </button>
+                </div>
+            </div>
         </div>
     </nav>
 
     <!-- المحتوى الرئيسي -->
     <main class="flex-1 py-10 px-6 max-w-4xl w-full mx-auto space-y-6">
 
-        <!-- شريط العودة -->
-        <div class="flex items-center justify-between flex-wrap gap-2">
-            <a href="index.html" class="inline-flex items-center gap-2 text-xs font-bold text-purple-700 hover:text-purple-900 bg-white border border-purple-100 px-3.5 py-2 rounded-xl shadow-sm transition">
-                <i class="fa-solid fa-arrow-right"></i>
-                <span>العودة للصفحة الرئيسية</span>
+        <!-- شريط العودة + شارة الاعتماد الرسمية من وزارة الشباب والرياضة -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <a href="index.html" class="inline-flex items-center gap-2 text-xs font-bold text-purple-700 hover:text-purple-900 bg-white border border-purple-100 px-3.5 py-2 rounded-xl shadow-sm transition w-fit">
+                <i class="fa-solid fa-arrow-right rtl:inline hidden"></i>
+                <i class="fa-solid fa-arrow-left ltr:inline hidden"></i>
+                <span data-i18n="acc.backHome">العودة للصفحة الرئيسية</span>
             </a>
-            <span class="text-[11px] text-slate-400">لوحة حساب العضو</span>
+
+            <div class="inline-flex items-center gap-2 bg-white border border-purple-200/80 px-3 py-1.5 rounded-full shadow-xs w-fit">
+                <img src="Ministry_of_Youth_and_Sports_(Iraq).png" alt="Ministry of Youth and Sports Iraq" class="w-5 h-5 object-contain rounded-full">
+                <span class="text-[11px] font-bold text-purple-900" data-i18n="ministry.short">معتمد من وزارة الشباب والرياضة - دائرة الرعاية العلمية</span>
+            </div>
         </div>
 
         <!-- حالة التحقق من الجلسة -->
-        <div id="account-loading-state" class="bg-white rounded-3xl border border-purple-100 p-8 text-center text-xs text-slate-400 shadow-sm">
+        <div id="account-loading-state" class="bg-white rounded-3xl border border-purple-100 p-8 text-center text-xs text-slate-400 shadow-sm" data-i18n="acc.checking">
             جاري التحقق من الحساب...
         </div>
 
@@ -259,15 +371,15 @@
                 <div class="w-12 h-12 bg-purple-100 text-purple-700 rounded-2xl flex items-center justify-center mx-auto text-xl mb-2">
                     <i class="fa-solid fa-user"></i>
                 </div>
-                <h2 id="auth-modal-title" class="text-xl font-black text-purple-900">تسجيل الدخول إلى حسابك</h2>
-                <p id="auth-modal-subtitle" class="text-xs text-slate-500">سجل دخولك أو أنشئ حساباً لمتابعة ملفك، إشعاراتك، وشهاداتك في BioMed Hub.</p>
+                <h2 id="auth-modal-title" class="text-xl font-black text-purple-900" data-i18n="auth.loginTitle">تسجيل الدخول إلى حسابك</h2>
+                <p id="auth-modal-subtitle" class="text-xs text-slate-500" data-i18n="auth.loginSub">سجل دخولك أو أنشئ حساباً لمتابعة ملفك، إشعاراتك، وشهاداتك في BioMed Hub.</p>
             </div>
 
             <div class="grid grid-cols-2 gap-2 bg-purple-50 p-1 rounded-xl">
-                <button id="tab-login" type="button" class="py-2 rounded-lg text-xs font-bold bg-purple-600 text-white shadow-sm transition">
+                <button id="tab-login" type="button" class="py-2 rounded-lg text-xs font-bold bg-purple-600 text-white shadow-sm transition" data-i18n="auth.tabLogin">
                     تسجيل الدخول
                 </button>
-                <button id="tab-register" type="button" class="py-2 rounded-lg text-xs font-bold text-purple-700 hover:bg-purple-100 transition">
+                <button id="tab-register" type="button" class="py-2 rounded-lg text-xs font-bold text-purple-700 hover:bg-purple-100 transition" data-i18n="auth.tabRegister">
                     إنشاء حساب جديد
                 </button>
             </div>
@@ -275,85 +387,84 @@
             <form id="auth-form" class="space-y-3">
                 <div id="register-extra-fields" class="hidden space-y-3">
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">الاسم الكامل *</label>
-                        <input type="text" id="reg-name" placeholder="مثال: الاسم"
+                        <label class="block text-xs font-bold text-slate-700 mb-1" data-i18n="auth.fullName">الاسم الكامل *</label>
+                        <input type="text" id="reg-name" data-i18n-placeholder="auth.fullNamePh" placeholder="مثال: الاسم"
                                class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-purple-600 outline-none text-sm">
                     </div>
 
                     <div class="grid sm:grid-cols-2 gap-3">
                         <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1">القسم *</label>
+                            <label class="block text-xs font-bold text-slate-700 mb-1" data-i18n="auth.dept">القسم *</label>
                             <select id="reg-department" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-purple-600 outline-none text-sm bg-white">
-                                <option value="">اختر القسم</option>
-                                <option value="هندسة الطب الحياتي">هندسة الطب الحياتي</option>
-                                <option value="هندسة تقنيات الأجهزة الطبية">هندسة تقنيات الأجهزة الطبية</option>
-                                <option value="هندسة الأطراف والمساند">هندسة الأطراف والمساند</option>
+                                <option value="" data-i18n="auth.selectDept">اختر القسم</option>
+                                <option value="هندسة الطب الحياتي" data-i18n="dept.bme">هندسة الطب الحياتي</option>
+                                <option value="هندسة تقنيات الأجهزة الطبية" data-i18n="dept.medTech">هندسة تقنيات الأجهزة الطبية</option>
+                                <option value="هندسة الأطراف والمساند" data-i18n="dept.prosthetics">هندسة الأطراف والمساند</option>
                             </select>
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1">الجامعة / المعهد *</label>
-                            <input type="text" id="reg-university" placeholder="مثال: جامعة ذي قار"
+                            <label class="block text-xs font-bold text-slate-700 mb-1" data-i18n="auth.uni">الجامعة / المعهد *</label>
+                            <input type="text" id="reg-university" data-i18n-placeholder="auth.uniPh" placeholder="مثال: جامعة ذي قار"
                                    class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-purple-600 outline-none text-sm">
                         </div>
                     </div>
 
                     <div class="grid sm:grid-cols-2 gap-3">
                         <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1">رقم الهاتف *</label>
+                            <label class="block text-xs font-bold text-slate-700 mb-1" data-i18n="auth.phone">رقم الهاتف *</label>
                             <div class="flex items-stretch gap-2" dir="ltr">
-                                <select id="reg-dial-code" aria-label="مفتاح الدولة"
+                                <select id="reg-dial-code" aria-label="Country Dial Code"
                                         class="dial-code-select px-2 py-2.5 rounded-xl border border-slate-200 focus:border-purple-600 outline-none text-xs font-extrabold bg-white shrink-0 max-w-[118px]">
-                                    <!-- يتم تعبئتها ديناميكياً بكافة الدول العربية + دول مختارة -->
                                 </select>
                                 <input type="tel" id="reg-phone" inputmode="numeric" maxlength="15" placeholder="7XXXXXXXXX"
                                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-purple-600 outline-none text-sm text-left">
                             </div>
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1">المحافظة / المدينة</label>
-                            <input type="text" id="reg-city" placeholder="مثال: كربلاء"
+                            <label class="block text-xs font-bold text-slate-700 mb-1" data-i18n="auth.city">المحافظة / المدينة</label>
+                            <input type="text" id="reg-city" data-i18n-placeholder="auth.cityPh" placeholder="مثال: كربلاء"
                                    class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-purple-600 outline-none text-sm">
                         </div>
                     </div>
 
                     <div class="grid sm:grid-cols-2 gap-3">
                         <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1">التحصيل الدراسي *</label>
+                            <label class="block text-xs font-bold text-slate-700 mb-1" data-i18n="auth.education">التحصيل الدراسي *</label>
                             <select id="reg-education" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-purple-600 outline-none text-sm bg-white">
-                                <option value="">اختر الحالة</option>
-                                <option value="طالب">طالب</option>
-                                <option value="خريج">خريج</option>
+                                <option value="" data-i18n="auth.selectEdu">اختر الحالة</option>
+                                <option value="طالب" data-i18n="edu.student">طالب</option>
+                                <option value="خريج" data-i18n="edu.graduate">خريج</option>
                             </select>
                         </div>
                         <div id="reg-stage-box" class="hidden">
-                            <label class="block text-xs font-bold text-slate-700 mb-1">المرحلة الدراسية *</label>
+                            <label class="block text-xs font-bold text-slate-700 mb-1" data-i18n="auth.stage">المرحلة الدراسية *</label>
                             <select id="reg-stage" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-purple-600 outline-none text-sm bg-white">
-                                <option value="">اختر المرحلة</option>
-                                <option value="المرحلة الأولى">المرحلة الأولى</option>
-                                <option value="المرحلة الثانية">المرحلة الثانية</option>
-                                <option value="المرحلة الثالثة">المرحلة الثالثة</option>
-                                <option value="المرحلة الرابعة">المرحلة الرابعة</option>
-                                <option value="المرحلة الخامسة">المرحلة الخامسة</option>
-                                <option value="المرحلة السادسة">المرحلة السادسة</option>
+                                <option value="" data-i18n="auth.selectStage">اختر المرحلة</option>
+                                <option value="المرحلة الأولى" data-i18n="stage.1">المرحلة الأولى</option>
+                                <option value="المرحلة الثانية" data-i18n="stage.2">المرحلة الثانية</option>
+                                <option value="المرحلة الثالثة" data-i18n="stage.3">المرحلة الثالثة</option>
+                                <option value="المرحلة الرابعة" data-i18n="stage.4">المرحلة الرابعة</option>
+                                <option value="المرحلة الخامسة" data-i18n="stage.5">المرحلة الخامسة</option>
+                                <option value="المرحلة السادسة" data-i18n="stage.6">المرحلة السادسة</option>
                             </select>
                         </div>
                     </div>
                 </div>
 
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">البريد الإلكتروني *</label>
+                    <label class="block text-xs font-bold text-slate-700 mb-1" data-i18n="auth.email">البريد الإلكتروني *</label>
                     <input type="email" id="auth-email" required dir="ltr" placeholder="example@gmail.com"
                            class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-purple-600 outline-none text-sm text-left">
                 </div>
 
                 <div class="grid sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">رمز السر (كلمة المرور) *</label>
+                        <label class="block text-xs font-bold text-slate-700 mb-1" data-i18n="auth.password">رمز السر (كلمة المرور) *</label>
                         <input type="password" id="auth-password" required minlength="6" dir="ltr" placeholder="••••••••"
                                class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-purple-600 outline-none text-sm text-left">
                     </div>
                     <div id="confirm-password-box" class="hidden">
-                        <label class="block text-xs font-bold text-slate-700 mb-1">تأكيد رمز السر *</label>
+                        <label class="block text-xs font-bold text-slate-700 mb-1" data-i18n="auth.confirmPassword">تأكيد رمز السر *</label>
                         <input type="password" id="auth-password-confirm" minlength="6" dir="ltr" placeholder="••••••••"
                                class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-purple-600 outline-none text-sm text-left">
                     </div>
@@ -362,13 +473,13 @@
                 <p id="auth-error-msg" class="hidden text-xs text-red-600 font-bold text-center bg-red-50 py-2 px-3 rounded-xl"></p>
                 <p id="auth-success-msg" class="hidden text-xs text-emerald-700 font-bold text-center bg-emerald-50 py-2 px-3 rounded-xl"></p>
 
-                <button id="auth-submit-btn" type="submit" class="w-full bg-purple-600 hover:bg-purple-700 text-white py-3 rounded-xl text-xs font-extrabold transition shadow-md">
+                <button id="auth-submit-btn" type="submit" class="w-full bg-purple-600 hover:bg-purple-700 text-white py-3 rounded-xl text-xs font-extrabold transition shadow-md" data-i18n="auth.tabLogin">
                     تسجيل الدخول
                 </button>
             </form>
 
             <div class="text-center">
-                <button id="forgot-password-btn" type="button" class="text-xs text-purple-700 hover:underline font-bold">
+                <button id="forgot-password-btn" type="button" class="text-xs text-purple-700 hover:underline font-bold" data-i18n="auth.forgot">
                     نسيت رمز السر؟
                 </button>
             </div>
@@ -376,7 +487,6 @@
 
         <!-- لوحة حساب العضو الكاملة -->
         <section id="member-account-section" class="hidden space-y-6">
-            <!-- بطاقة البيانات الشخصية وحالة العضوية -->
             <div class="bg-white rounded-3xl border border-purple-200 p-6 sm:p-8 shadow-sm space-y-6">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-purple-100 pb-5">
                     <div class="flex items-center gap-3.5">
@@ -385,7 +495,7 @@
                         </div>
                         <div class="space-y-1">
                             <div class="flex items-center gap-2 flex-wrap">
-                                <span id="membership-tier-badge" class="bg-purple-100 text-purple-800 text-[11px] font-bold px-3 py-0.5 rounded-full inline-block">
+                                <span id="membership-tier-badge" class="bg-purple-100 text-purple-800 text-[11px] font-bold px-3 py-0.5 rounded-full inline-block" data-i18n="acc.registeredMember">
                                     عضو مسجل في BioMed Hub
                                 </span>
                                 <span id="member-role-badge" class="hidden bg-amber-100 text-amber-900 border border-amber-300 text-[11px] font-extrabold px-3 py-0.5 rounded-full inline-flex items-center gap-1">
@@ -394,7 +504,7 @@
                                 </span>
                                 <span id="membership-status-pill" class="hidden text-[11px] font-bold px-2.5 py-0.5 rounded-full inline-block"></span>
                             </div>
-                            <h2 id="account-display-name" class="text-xl font-black text-purple-900">حسابي</h2>
+                            <h2 id="account-display-name" class="text-xl font-black text-purple-900" data-i18n="nav.account">حسابي</h2>
                             <p id="logged-user-email" class="text-xs text-slate-500"></p>
                         </div>
                     </div>
@@ -403,175 +513,170 @@
                         <div class="flex items-center gap-2 flex-wrap">
                             <button id="toggle-edit-profile-btn" type="button" class="bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5">
                                 <i class="fa-solid fa-user-pen"></i>
-                                <span>تعديل البيانات الشخصية</span>
+                                <span data-i18n="acc.editProfile">تعديل البيانات الشخصية</span>
                             </button>
                             <button id="open-accredited-request-btn" type="button" class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-xl text-xs font-bold transition shadow-sm flex items-center gap-1.5">
                                 <i class="fa-solid fa-id-card-clip"></i>
-                                <span>طلب العضوية المعتمدة</span>
+                                <span data-i18n="acc.requestAccredited">طلب العضوية المعتمدة</span>
                             </button>
                         </div>
                         <button id="refresh-certs-btn" type="button" class="bg-slate-50 hover:bg-purple-50 text-purple-700 border border-purple-200 px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5">
                             <i class="fa-solid fa-rotate"></i>
-                            <span>تحديث الشهادات</span>
+                            <span data-i18n="acc.refreshCerts">تحديث الشهادات</span>
                         </button>
                     </div>
                 </div>
 
-                <!-- تنبيه حالة طلب العضوية المعتمدة -->
                 <div id="membership-status-banner" class="hidden text-xs font-bold p-3 rounded-xl"></div>
 
-                <!-- نموذج تقديم طلب العضوية المعتمدة -->
                 <div id="accredited-request-panel" class="hidden bg-purple-50/60 rounded-2xl border border-purple-200 p-5 space-y-4">
                     <div class="flex items-center justify-between flex-wrap gap-2">
                         <div>
                             <h3 class="text-sm font-extrabold text-purple-900">
-                                <i class="fa-solid fa-award text-purple-600 ml-1"></i>
-                                طلب ترقية إلى (عضو معتمد)
+                                <i class="fa-solid fa-award text-purple-600 me-1"></i>
+                                <span data-i18n="acc.reqTitle">طلب ترقية إلى (عضو معتمد)</span>
                             </h3>
-                            <p class="text-[11px] text-slate-500 mt-0.5">يمنحك أولوية المقاعد في الورش، هوية عضوية تسلسلية (BME-MEM)، والترشيح المبكر للفرص.</p>
+                            <p class="text-[11px] text-slate-500 mt-0.5" data-i18n="acc.reqSub">يمنحك أولوية المقاعد في الورش، هوية عضوية تسلسلية (BME-MEM)، والترشيح المبكر للفرص.</p>
                         </div>
                         <button id="close-accredited-request-btn" type="button" class="text-xs font-bold text-slate-500 hover:text-red-600">
-                            <i class="fa-solid fa-xmark"></i> إغلاق
+                            <i class="fa-solid fa-xmark"></i> <span data-i18n="common.close">إغلاق</span>
                         </button>
                     </div>
 
                     <form id="accredited-request-form" class="space-y-3">
                         <div class="grid sm:grid-cols-2 gap-3">
                             <div>
-                                <label class="block text-[11px] font-bold text-slate-700 mb-1">القسم الهندسي *</label>
+                                <label class="block text-[11px] font-bold text-slate-700 mb-1" data-i18n="acc.engDept">القسم الهندسي *</label>
                                 <select id="acc-department" required class="w-full px-3.5 py-2 rounded-xl bg-white border border-purple-200 focus:border-purple-600 outline-none text-xs">
-                                    <option value="">اختر القسم</option>
-                                    <option value="هندسة الطب الحياتي">هندسة الطب الحياتي</option>
-                                    <option value="هندسة تقنيات الأجهزة الطبية">هندسة تقنيات الأجهزة الطبية</option>
-                                    <option value="هندسة الأطراف والمساند">هندسة الأطراف والمساند</option>
+                                    <option value="" data-i18n="auth.selectDept">اختر القسم</option>
+                                    <option value="هندسة الطب الحياتي" data-i18n="dept.bme">هندسة الطب الحياتي</option>
+                                    <option value="هندسة تقنيات الأجهزة الطبية" data-i18n="dept.medTech">هندسة تقنيات الأجهزة الطبية</option>
+                                    <option value="هندسة الأطراف والمساند" data-i18n="dept.prosthetics">هندسة الأطراف والمساند</option>
                                 </select>
                             </div>
                             <div>
-                                <label class="block text-[11px] font-bold text-slate-700 mb-1">هل حضرت ورشاً سابقة مع BioMed Hub؟</label>
+                                <label class="block text-[11px] font-bold text-slate-700 mb-1" data-i18n="acc.attendedQ">هل حضرت ورشاً سابقة مع BioMed Hub؟</label>
                                 <select id="acc-attended" class="w-full px-3.5 py-2 rounded-xl bg-white border border-purple-200 focus:border-purple-600 outline-none text-xs">
-                                    <option value="نعم (أونلاين أو حضوري)">نعم (أونلاين أو حضوري)</option>
-                                    <option value="حساب جديد وسألتزم بالحضور القادم">حساب جديد وسألتزم بالحضور القادم</option>
+                                    <option value="نعم (أونلاين أو حضوري)" data-i18n="acc.attendedYes">نعم (أونلاين أو حضوري)</option>
+                                    <option value="حساب جديد وسألتزم بالحضور القادم" data-i18n="acc.attendedNew">حساب جديد وسألتزم بالحضور القادم</option>
                                 </select>
                             </div>
                         </div>
 
                         <div>
-                            <label class="block text-[11px] font-bold text-slate-700 mb-1">لماذا ترغب بالحصول على العضوية المعتمدة؟ *</label>
-                            <textarea id="acc-reason" rows="2" required placeholder="اذكر باختصار هدفك والتزامك بالحضور والمشاركة..."
+                            <label class="block text-[11px] font-bold text-slate-700 mb-1" data-i18n="acc.reasonLabel">لماذا ترغب بالحصول على العضوية المعتمدة؟ *</label>
+                            <textarea id="acc-reason" rows="2" required data-i18n-placeholder="acc.reasonPh" placeholder="اذكر باختصار هدفك والتزامك بالحضور والمشاركة..."
                                       class="w-full px-3.5 py-2 rounded-xl bg-white border border-purple-200 focus:border-purple-600 outline-none text-xs"></textarea>
                         </div>
 
                         <div class="flex items-center justify-between gap-3 flex-wrap">
                             <p id="acc-request-msg" class="text-xs font-bold"></p>
-                            <button id="submit-accredited-request-btn" type="submit" class="bg-purple-600 hover:bg-purple-700 text-white px-5 py-2 rounded-xl text-xs font-bold transition shadow-sm mr-auto">
+                            <button id="submit-accredited-request-btn" type="submit" class="bg-purple-600 hover:bg-purple-700 text-white px-5 py-2 rounded-xl text-xs font-bold transition shadow-sm ms-auto" data-i18n="acc.submitReq">
                                 إرسال طلب الاعتماد
                             </button>
                         </div>
                     </form>
                 </div>
 
-                <!-- ملخص بيانات العضو -->
                 <div class="bg-purple-50/40 rounded-2xl border border-purple-100 p-4 space-y-3">
                     <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
                         <div>
-                            <span class="text-slate-400 block text-[11px]">القسم</span>
+                            <span class="text-slate-400 block text-[11px]" data-i18n="summary.dept">القسم</span>
                             <strong id="summary-department" class="text-slate-800">-</strong>
                         </div>
                         <div>
-                            <span class="text-slate-400 block text-[11px]">الجامعة / المعهد</span>
+                            <span class="text-slate-400 block text-[11px]" data-i18n="summary.uni">الجامعة / المعهد</span>
                             <strong id="summary-university" class="text-slate-800">-</strong>
                         </div>
                         <div>
-                            <span class="text-slate-400 block text-[11px]">التحصيل الدراسي</span>
+                            <span class="text-slate-400 block text-[11px]" data-i18n="summary.edu">التحصيل الدراسي</span>
                             <strong id="summary-education" class="text-slate-800">-</strong>
                         </div>
                         <div>
-                            <span class="text-slate-400 block text-[11px]">رقم الهاتف</span>
+                            <span class="text-slate-400 block text-[11px]" data-i18n="summary.phone">رقم الهاتف</span>
                             <strong id="summary-phone" dir="ltr" class="text-slate-800 inline-block">-</strong>
                         </div>
                         <div>
-                            <span class="text-slate-400 block text-[11px]">المحافظة</span>
+                            <span class="text-slate-400 block text-[11px]" data-i18n="summary.city">المحافظة</span>
                             <strong id="summary-city" class="text-slate-800">-</strong>
                         </div>
                     </div>
 
                     <div id="summary-role-row" class="hidden pt-2.5 border-t border-purple-100 flex items-center justify-between gap-2 flex-wrap text-xs">
-                        <span class="text-slate-500 font-medium">الصفة / الدور المعتمد:</span>
+                        <span class="text-slate-500 font-medium" data-i18n="summary.role">الصفة / الدور المعتمد:</span>
                         <strong id="summary-role-title" class="text-amber-700 font-extrabold">-</strong>
                     </div>
                 </div>
 
-                <!-- نموذج تعديل البيانات الشخصية -->
                 <div id="profile-edit-panel" class="hidden bg-purple-50/60 rounded-2xl border border-purple-200 p-5 space-y-4">
                     <div class="flex items-center justify-between flex-wrap gap-2">
                         <h3 class="text-sm font-extrabold text-purple-900">
-                            <i class="fa-solid fa-id-card text-purple-600 ml-1"></i>
-                            تعديل البيانات الشخصية
+                            <i class="fa-solid fa-id-card text-purple-600 me-1"></i>
+                            <span data-i18n="acc.editProfile">تعديل البيانات الشخصية</span>
                         </h3>
                         <span id="profile-save-status" class="text-xs font-bold text-emerald-700 hidden"></span>
                     </div>
 
                     <form id="profile-form" class="grid sm:grid-cols-2 md:grid-cols-3 gap-3">
                         <div>
-                            <label class="block text-[11px] font-bold text-slate-600 mb-1">الاسم الكامل</label>
-                            <input type="text" id="profile-name" placeholder="مثال: مجتبى ميثم"
+                            <label class="block text-[11px] font-bold text-slate-600 mb-1" data-i18n="auth.fullNameLabel">الاسم الكامل</label>
+                            <input type="text" id="profile-name" data-i18n-placeholder="profile.namePh" placeholder="مثال: مجتبى ميثم"
                                    class="w-full px-3.5 py-2 rounded-xl bg-white border border-purple-100 focus:border-purple-600 outline-none text-xs">
                         </div>
                         <div>
-                            <label class="block text-[11px] font-bold text-slate-600 mb-1">القسم</label>
+                            <label class="block text-[11px] font-bold text-slate-600 mb-1" data-i18n="summary.dept">القسم</label>
                             <select id="profile-department" class="w-full px-3.5 py-2 rounded-xl bg-white border border-purple-100 focus:border-purple-600 outline-none text-xs">
-                                <option value="">اختر القسم</option>
-                                <option value="هندسة الطب الحياتي">هندسة الطب الحياتي</option>
-                                <option value="هندسة تقنيات الأجهزة الطبية">هندسة تقنيات الأجهزة الطبية</option>
-                                <option value="هندسة الأطراف والمساند">هندسة الأطراف والمساند</option>
+                                <option value="" data-i18n="auth.selectDept">اختر القسم</option>
+                                <option value="هندسة الطب الحياتي" data-i18n="dept.bme">هندسة الطب الحياتي</option>
+                                <option value="هندسة تقنيات الأجهزة الطبية" data-i18n="dept.medTech">هندسة تقنيات الأجهزة الطبية</option>
+                                <option value="هندسة الأطراف والمساند" data-i18n="dept.prosthetics">هندسة الأطراف والمساند</option>
                             </select>
                         </div>
                         <div>
-                            <label class="block text-[11px] font-bold text-slate-600 mb-1">الجامعة / المعهد</label>
-                            <input type="text" id="profile-university" placeholder="مثال: جامعة ذي قار"
+                            <label class="block text-[11px] font-bold text-slate-600 mb-1" data-i18n="summary.uni">الجامعة / المعهد</label>
+                            <input type="text" id="profile-university" data-i18n-placeholder="auth.uniPh" placeholder="مثال: جامعة ذي قار"
                                    class="w-full px-3.5 py-2 rounded-xl bg-white border border-purple-100 focus:border-purple-600 outline-none text-xs">
                         </div>
                         <div>
-                            <label class="block text-[11px] font-bold text-slate-600 mb-1">رقم الهاتف</label>
+                            <label class="block text-[11px] font-bold text-slate-600 mb-1" data-i18n="summary.phone">رقم الهاتف</label>
                             <div class="flex items-stretch gap-1.5" dir="ltr">
-                                <select id="profile-dial-code" aria-label="مفتاح الدولة"
+                                <select id="profile-dial-code" aria-label="Country Dial Code"
                                         class="dial-code-select px-2 py-2 rounded-xl bg-white border border-purple-100 focus:border-purple-600 outline-none text-[11px] font-extrabold shrink-0 max-w-[112px]">
-                                    <!-- يتم تعبئتها ديناميكياً بكافة الدول العربية + دول مختارة -->
                                 </select>
                                 <input type="tel" id="profile-phone" inputmode="numeric" maxlength="15" placeholder="7XXXXXXXXX"
                                        class="w-full px-3 py-2 rounded-xl bg-white border border-purple-100 focus:border-purple-600 outline-none text-xs text-left">
                             </div>
                         </div>
                         <div>
-                            <label class="block text-[11px] font-bold text-slate-600 mb-1">التحصيل الدراسي</label>
+                            <label class="block text-[11px] font-bold text-slate-600 mb-1" data-i18n="summary.edu">التحصيل الدراسي</label>
                             <select id="profile-education" class="w-full px-3.5 py-2 rounded-xl bg-white border border-purple-100 focus:border-purple-600 outline-none text-xs">
-                                <option value="">اختر الحالة</option>
-                                <option value="طالب">طالب</option>
-                                <option value="خريج">خريج</option>
+                                <option value="" data-i18n="auth.selectEdu">اختر الحالة</option>
+                                <option value="طالب" data-i18n="edu.student">طالب</option>
+                                <option value="خريج" data-i18n="edu.graduate">خريج</option>
                             </select>
                         </div>
                         <div id="profile-stage-wrapper" class="hidden">
-                            <label class="block text-[11px] font-bold text-slate-600 mb-1">المرحلة الدراسية</label>
+                            <label class="block text-[11px] font-bold text-slate-600 mb-1" data-i18n="profile.stageLabel">المرحلة الدراسية</label>
                             <select id="profile-stage" class="w-full px-3.5 py-2 rounded-xl bg-white border border-purple-100 focus:border-purple-600 outline-none text-xs">
-                                <option value="">اختر المرحلة</option>
-                                <option value="المرحلة الأولى">المرحلة الأولى</option>
-                                <option value="المرحلة الثانية">المرحلة الثانية</option>
-                                <option value="المرحلة الثالثة">المرحلة الثالثة</option>
-                                <option value="المرحلة الرابعة">المرحلة الرابعة</option>
-                                <option value="المرحلة الخامسة">المرحلة الخامسة</option>
-                                <option value="المرحلة السادسة">المرحلة السادسة</option>
+                                <option value="" data-i18n="auth.selectStage">اختر المرحلة</option>
+                                <option value="المرحلة الأولى" data-i18n="stage.1">المرحلة الأولى</option>
+                                <option value="المرحلة الثانية" data-i18n="stage.2">المرحلة الثانية</option>
+                                <option value="المرحلة الثالثة" data-i18n="stage.3">المرحلة الثالثة</option>
+                                <option value="المرحلة الرابعة" data-i18n="stage.4">المرحلة الرابعة</option>
+                                <option value="المرحلة الخامسة" data-i18n="stage.5">المرحلة الخامسة</option>
+                                <option value="المرحلة السادسة" data-i18n="stage.6">المرحلة السادسة</option>
                             </select>
                         </div>
                         <div>
-                            <label class="block text-[11px] font-bold text-slate-600 mb-1">المحافظة / المدينة</label>
-                            <input type="text" id="profile-city" placeholder="مثال: كربلاء"
+                            <label class="block text-[11px] font-bold text-slate-600 mb-1" data-i18n="auth.city">المحافظة / المدينة</label>
+                            <input type="text" id="profile-city" data-i18n-placeholder="auth.cityPh" placeholder="مثال: كربلاء"
                                    class="w-full px-3.5 py-2 rounded-xl bg-white border border-purple-100 focus:border-purple-600 outline-none text-xs">
                         </div>
                         <div class="sm:col-span-2 md:col-span-3 flex items-center justify-end gap-2">
-                            <button id="cancel-edit-profile-btn" type="button" class="bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 px-4 py-2 rounded-xl text-xs font-bold transition">
+                            <button id="cancel-edit-profile-btn" type="button" class="bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 px-4 py-2 rounded-xl text-xs font-bold transition" data-i18n="common.cancel">
                                 إلغاء
                             </button>
-                            <button id="save-profile-btn" type="submit" class="bg-purple-600 hover:bg-purple-700 text-white px-5 py-2 rounded-xl text-xs font-bold transition shadow-sm">
+                            <button id="save-profile-btn" type="submit" class="bg-purple-600 hover:bg-purple-700 text-white px-5 py-2 rounded-xl text-xs font-bold transition shadow-sm" data-i18n="common.save">
                                 حفظ البيانات
                             </button>
                         </div>
@@ -585,14 +690,14 @@
                     <div>
                         <h3 class="text-base font-black text-purple-900 flex items-center gap-2">
                             <i class="fa-solid fa-id-card text-purple-600"></i>
-                            <span>هوية العضوية المعتمدة</span>
+                            <span data-i18n="idCard.sectionTitle">هوية العضوية المعتمدة</span>
                         </h3>
                     </div>
                     <div class="flex items-center gap-2">
                         <span id="id-card-header-code" dir="ltr" class="bg-emerald-100 text-emerald-800 text-xs font-extrabold px-3 py-1.5 rounded-xl">BME-MEM-0001</span>
                         <button id="download-id-png-btn" type="button" class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-xl text-xs font-bold transition shadow-sm flex items-center gap-1.5">
                             <i class="fa-solid fa-download"></i>
-                            <span>تحميل الهوية PNG</span>
+                            <span data-i18n="idCard.downloadPng">تحميل الهوية PNG</span>
                         </button>
                     </div>
                 </div>
@@ -602,31 +707,29 @@
                         <div class="absolute -top-12 -left-12 w-40 h-40 rounded-full bg-white/10 pointer-events-none"></div>
                         <div class="absolute -bottom-14 -right-14 w-48 h-48 rounded-full bg-purple-400/10 pointer-events-none"></div>
 
-                        <!-- الرأس -->
                         <div class="flex items-start justify-between gap-2 relative z-10">
                             <div class="flex items-center gap-2">
                                 <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-white p-1 flex items-center justify-center shrink-0">
                                     <img src="M.png" alt="BioMed Hub" class="w-full h-full object-contain">
                                 </div>
                                 <div>
-                                    <p class="font-black text-xs sm:text-sm leading-tight text-white">BioMed Hub</p>
-                                    <p class="text-[9px] sm:text-[10px] text-purple-200">هوية عضوية معتمدة</p>
+                                    <p class="font-black text-xs sm:text-sm leading-tight text-white" data-i18n="brand.name">BioMed Hub</p>
+                                    <p class="text-[9px] sm:text-[10px] text-purple-200" data-i18n="idCard.cardSub">هوية عضوية معتمدة</p>
                                 </div>
                             </div>
                             <div class="flex flex-col items-end gap-1 shrink-0">
-                                <span id="id1-tier-tag" class="bg-emerald-400/20 text-emerald-200 border border-emerald-300/30 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full">
+                                <span id="id1-tier-tag" class="bg-emerald-400/20 text-emerald-200 border border-emerald-300/30 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full" data-i18n="idCard.accreditedBadge">
                                     عضو معتمد
                                 </span>
                                 <span id="id1-role-tag" class="hidden bg-amber-400/25 text-amber-200 border border-amber-300/40 text-[9px] sm:text-[10px] font-extrabold px-2 py-0.5 rounded-full max-w-[170px] truncate"></span>
                             </div>
                         </div>
 
-                        <!-- المنتصف: البيانات + باركود QR -->
                         <div class="relative z-10 my-auto flex items-center justify-between gap-3 py-1">
                             <div class="min-w-0 flex-1 space-y-0.5">
-                                <h4 id="id1-member-name" class="text-sm sm:text-lg font-black text-white truncate">عضو معتمد</h4>
+                                <h4 id="id1-member-name" class="text-sm sm:text-lg font-black text-white truncate" data-i18n="idCard.defaultName">عضو معتمد</h4>
                                 <p id="id1-member-role" class="hidden text-[10px] sm:text-xs font-extrabold text-amber-200 truncate"></p>
-                                <p id="id1-member-dept" class="text-[11px] sm:text-xs font-bold text-amber-300 truncate">هندسة الطب الحياتي</p>
+                                <p id="id1-member-dept" class="text-[11px] sm:text-xs font-bold text-amber-300 truncate" data-i18n="dept.bme">هندسة الطب الحياتي</p>
                                 <p id="id1-member-meta" class="text-[10px] sm:text-[11px] text-purple-200 truncate">BioMed Hub</p>
                             </div>
 
@@ -635,23 +738,22 @@
                             </div>
                         </div>
 
-                        <!-- التذييل: الكود التسلسلي + تاريخ الإصدار + تاريخ النفاذ + التنويه -->
                         <div class="relative z-10 border-t border-white/15 pt-1.5 space-y-1">
                             <div class="grid grid-cols-3 gap-2 text-[9px] sm:text-[11px] items-end">
                                 <div>
-                                    <span class="text-purple-200 block text-[8px] sm:text-[9px]">الرقم التسلسلي</span>
+                                    <span class="text-purple-200 block text-[8px] sm:text-[9px]" data-i18n="idCard.serial">الرقم التسلسلي</span>
                                     <strong id="id1-member-code" dir="ltr" class="font-extrabold text-amber-300 tracking-wide text-[10px] sm:text-xs">BME-MEM-0001</strong>
                                 </div>
                                 <div class="text-center">
-                                    <span class="text-purple-200 block text-[8px] sm:text-[9px]">تاريخ الاعتماد</span>
+                                    <span class="text-purple-200 block text-[8px] sm:text-[9px]" data-i18n="idCard.issued">تاريخ الاعتماد</span>
                                     <strong id="id1-member-date" class="font-bold text-white">-</strong>
                                 </div>
                                 <div class="text-left">
-                                    <span class="text-purple-200 block text-[8px] sm:text-[9px]">تاريخ النفاذ</span>
+                                    <span class="text-purple-200 block text-[8px] sm:text-[9px]" data-i18n="idCard.expires">تاريخ النفاذ</span>
                                     <strong id="id1-member-expiry" class="font-bold text-emerald-200">-</strong>
                                 </div>
                             </div>
-                            <p class="text-[7.5px] sm:text-[8.5px] text-purple-200/80 text-center leading-tight">
+                            <p class="text-[7.5px] sm:text-[8.5px] text-purple-200/80 text-center leading-tight" data-i18n="idCard.disclaimer">
                                 بطاقة عضوية تعريفية خاصة بمنصة BioMed Hub وليست وثيقة رسمية.
                             </p>
                         </div>
@@ -664,20 +766,22 @@
                 <div class="flex items-center justify-between gap-2 flex-wrap">
                     <div class="flex items-center gap-2">
                         <h3 class="text-base font-black text-purple-900">
-                            <i class="fa-solid fa-chalkboard-user text-purple-600 ml-1"></i>
-                            ورشاتي المسجلة
+                            <i class="fa-solid fa-chalkboard-user text-purple-600 me-1"></i>
+                            <span data-i18n="myWs.title">ورشاتي المسجلة</span>
                         </h3>
                         <span id="my-workshops-count-badge" class="text-[11px] bg-purple-100 text-purple-800 px-2.5 py-0.5 rounded-full font-bold">
                             0
                         </span>
                     </div>
-                    <a href="index.html#workshops" class="text-xs text-purple-700 hover:underline font-bold">
-                        استعراض الورش <i class="fa-solid fa-arrow-left mr-1"></i>
+                    <a href="workshops.html" class="text-xs text-purple-700 hover:underline font-bold">
+                        <span data-i18n="myWs.browse">استعراض الورش</span>
+                        <i class="fa-solid fa-arrow-left rtl:inline hidden ms-1"></i>
+                        <i class="fa-solid fa-arrow-right ltr:inline hidden ms-1"></i>
                     </a>
                 </div>
 
                 <div id="user-registered-workshops-list" class="grid sm:grid-cols-2 gap-3">
-                    <div class="col-span-2 bg-slate-50 rounded-2xl border border-slate-100 p-4 text-center text-xs text-slate-400">
+                    <div class="col-span-2 bg-slate-50 rounded-2xl border border-slate-100 p-4 text-center text-xs text-slate-400" data-i18n="myWs.loading">
                         جاري تحميل الورش المسجلة...
                     </div>
                 </div>
@@ -688,20 +792,18 @@
                 <div class="flex items-center justify-between gap-2 flex-wrap">
                     <div class="flex items-center gap-2">
                         <h3 class="text-base font-black text-purple-900">
-                            <i class="fa-solid fa-bell text-purple-600 ml-1"></i>
-                            الإشعارات
+                            <i class="fa-solid fa-bell text-purple-600 me-1"></i>
+                            <span data-i18n="nav.notifications">الإشعارات</span>
                         </h3>
-                        <span id="notifications-unread-badge" class="text-[11px] bg-purple-100 text-purple-800 px-2.5 py-0.5 rounded-full font-bold">
-                            0 جديد
-                        </span>
+                        <span id="notifications-unread-badge" class="text-[11px] bg-purple-100 text-purple-800 px-2.5 py-0.5 rounded-full font-bold">0</span>
                     </div>
-                    <button id="mark-all-read-btn" type="button" class="text-xs text-purple-700 hover:underline font-bold">
+                    <button id="mark-all-read-btn" type="button" class="text-xs text-purple-700 hover:underline font-bold" data-i18n="notif.markAllRead">
                         تحديد الكل كمقروء
                     </button>
                 </div>
 
                 <div id="user-notifications-list" class="space-y-2.5">
-                    <div class="bg-slate-50 rounded-2xl border border-slate-100 p-4 text-center text-xs text-slate-400">
+                    <div class="bg-slate-50 rounded-2xl border border-slate-100 p-4 text-center text-xs text-slate-400" data-i18n="notif.loading">
                         جاري تحميل الإشعارات...
                     </div>
                 </div>
@@ -711,14 +813,14 @@
             <div id="certificates" class="bg-white rounded-3xl border border-purple-200 p-6 sm:p-8 shadow-sm space-y-4">
                 <div class="flex items-center justify-between">
                     <h3 class="text-base font-black text-purple-900">
-                        <i class="fa-solid fa-certificate text-purple-600 ml-1"></i>
-                        شهاداتي المرتبطة بالحساب
+                        <i class="fa-solid fa-certificate text-purple-600 me-1"></i>
+                        <span data-i18n="certs.title">شهاداتي المرتبطة بالحساب</span>
                     </h3>
                     <span id="certs-count-badge" class="text-xs bg-purple-50 text-purple-700 px-3 py-1 rounded-full font-bold">0</span>
                 </div>
 
                 <div id="user-certificates-list" class="grid sm:grid-cols-2 gap-4">
-                    <div class="col-span-2 text-center text-slate-400 py-4 text-xs">جاري التحقق من الشهادات...</div>
+                    <div class="col-span-2 text-center text-slate-400 py-4 text-xs" data-i18n="certs.loading">جاري التحقق من الشهادات...</div>
                 </div>
             </div>
         </section>
@@ -727,8 +829,263 @@
 
     <!-- Footer -->
     <footer class="py-8 px-6 text-center bg-white border-t border-purple-100 mt-10">
-        <p class="text-slate-400 text-xs">BioMed Hub &copy; 2026</p>
+        <div class="max-w-md mx-auto space-y-2">
+            <p class="text-[11px] text-slate-500 font-bold" data-i18n="ministry.short">معتمد من وزارة الشباب والرياضة - دائرة الرعاية العلمية</p>
+            <p dir="ltr" class="text-slate-400 text-xs">BioMed Hub &copy; 2026</p>
+        </div>
     </footer>
+
+    <!-- نظام الترجمة الفوري (i18n Dictionary) + تبديل اللغة -->
+    <script>
+        (function () {
+            const LANG_KEY = 'bmh_lang_mode';
+
+            const TRANSLATIONS = {
+                ar: {
+                    'meta.title': 'حسابي | BioMed Hub',
+                    'brand.name': 'BioMed Hub',
+                    'brand.tagline': 'منصة الهندسة الطبية',
+                    'nav.home': 'الرئيسية',
+                    'nav.workshops': 'الورش التدريبية',
+                    'nav.posts': 'تغطية الفعاليات',
+                    'nav.contact': 'تواصل معنا',
+                    'nav.notifications': 'الإشعارات',
+                    'nav.login': 'تسجيل الدخول',
+                    'nav.account': 'حسابي',
+                    'nav.logout': 'تسجيل الخروج',
+                    'mobile.langBadge': 'اللغة',
+                    'mobile.themeBadge': 'المظهر',
+                    'mobile.switchLangText': 'Switch to English (EN)',
+                    'ministry.short': 'معتمد من وزارة الشباب والرياضة - دائرة الرعاية العلمية',
+                    'acc.backHome': 'العودة للصفحة الرئيسية',
+                    'acc.checking': 'جاري التحقق من الحساب...',
+                    'auth.loginTitle': 'تسجيل الدخول إلى حسابك',
+                    'auth.loginSub': 'سجل دخولك أو أنشئ حساباً لمتابعة ملفك، إشعاراتك، وشهاداتك في BioMed Hub.',
+                    'auth.registerTitle': 'إنشاء حساب جديد في BioMed Hub',
+                    'auth.registerSub': 'أدخل بياناتك الأساسية لإنشاء حسابك كعضو مسجل في المنصة.',
+                    'auth.tabLogin': 'تسجيل الدخول',
+                    'auth.tabRegister': 'إنشاء حساب جديد',
+                    'auth.fullName': 'الاسم الكامل *',
+                    'auth.fullNameLabel': 'الاسم الكامل',
+                    'auth.fullNamePh': 'مثال: الاسم',
+                    'auth.dept': 'القسم *',
+                    'auth.selectDept': 'اختر القسم',
+                    'dept.bme': 'هندسة الطب الحياتي',
+                    'dept.medTech': 'هندسة تقنيات الأجهزة الطبية',
+                    'dept.prosthetics': 'هندسة الأطراف والمساند',
+                    'auth.uni': 'الجامعة / المعهد *',
+                    'auth.uniPh': 'مثال: جامعة ذي قار',
+                    'auth.phone': 'رقم الهاتف *',
+                    'auth.city': 'المحافظة / المدينة',
+                    'auth.cityPh': 'مثال: كربلاء',
+                    'auth.education': 'التحصيل الدراسي *',
+                    'auth.selectEdu': 'اختر الحالة',
+                    'edu.student': 'طالب',
+                    'edu.graduate': 'خريج',
+                    'auth.stage': 'المرحلة الدراسية *',
+                    'profile.stageLabel': 'المرحلة الدراسية',
+                    'auth.selectStage': 'اختر المرحلة',
+                    'stage.1': 'المرحلة الأولى',
+                    'stage.2': 'المرحلة الثانية',
+                    'stage.3': 'المرحلة الثالثة',
+                    'stage.4': 'المرحلة الرابعة',
+                    'stage.5': 'المرحلة الخامسة',
+                    'stage.6': 'المرحلة السادسة',
+                    'auth.email': 'البريد الإلكتروني *',
+                    'auth.password': 'رمز السر (كلمة المرور) *',
+                    'auth.confirmPassword': 'تأكيد رمز السر *',
+                    'auth.forgot': 'نسيت رمز السر؟',
+                    'acc.registeredMember': 'عضو مسجل في BioMed Hub',
+                    'acc.editProfile': 'تعديل البيانات الشخصية',
+                    'acc.requestAccredited': 'طلب العضوية المعتمدة',
+                    'acc.refreshCerts': 'تحديث الشهادات',
+                    'acc.reqTitle': 'طلب ترقية إلى (عضو معتمد)',
+                    'acc.reqSub': 'يمنحك أولوية المقاعد في الورش، هوية عضوية تسلسلية (BME-MEM)، والترشيح المبكر للفرص.',
+                    'common.close': 'إغلاق',
+                    'common.cancel': 'إلغاء',
+                    'common.save': 'حفظ البيانات',
+                    'acc.engDept': 'القسم الهندسي *',
+                    'acc.attendedQ': 'هل حضرت ورشاً سابقة مع BioMed Hub؟',
+                    'acc.attendedYes': 'نعم (أونلاين أو حضوري)',
+                    'acc.attendedNew': 'حساب جديد وسألتزم بالحضور القادم',
+                    'acc.reasonLabel': 'لماذا ترغب بالحصول على العضوية المعتمدة؟ *',
+                    'acc.reasonPh': 'اذكر باختصار هدفك والتزامك بالحضور والمشاركة...',
+                    'acc.submitReq': 'إرسال طلب الاعتماد',
+                    'summary.dept': 'القسم',
+                    'summary.uni': 'الجامعة / المعهد',
+                    'summary.edu': 'التحصيل الدراسي',
+                    'summary.phone': 'رقم الهاتف',
+                    'summary.city': 'المحافظة',
+                    'summary.role': 'الصفة / الدور المعتمد:',
+                    'profile.namePh': 'مثال: مجتبى ميثم',
+                    'idCard.sectionTitle': 'هوية العضوية المعتمدة',
+                    'idCard.downloadPng': 'تحميل الهوية PNG',
+                    'idCard.cardSub': 'هوية عضوية معتمدة',
+                    'idCard.accreditedBadge': 'عضو معتمد',
+                    'idCard.defaultName': 'عضو معتمد',
+                    'idCard.serial': 'الرقم التسلسلي',
+                    'idCard.issued': 'تاريخ الاعتماد',
+                    'idCard.expires': 'تاريخ النفاذ',
+                    'idCard.disclaimer': 'بطاقة عضوية تعريفية خاصة بمنصة BioMed Hub وليست وثيقة رسمية.',
+                    'myWs.title': 'ورشاتي المسجلة',
+                    'myWs.browse': 'استعراض الورش',
+                    'myWs.loading': 'جاري تحميل الورش المسجلة...',
+                    'notif.markAllRead': 'تحديد الكل كمقروء',
+                    'notif.loading': 'جاري تحميل الإشعارات...',
+                    'certs.title': 'شهاداتي المرتبطة بالحساب',
+                    'certs.loading': 'جاري التحقق من الشهادات...'
+                },
+                en: {
+                    'meta.title': 'My Account | BioMed Hub',
+                    'brand.name': 'BioMed Hub',
+                    'brand.tagline': 'Biomedical Engineering Hub',
+                    'nav.home': 'Home',
+                    'nav.workshops': 'Workshops',
+                    'nav.posts': 'Event Coverage',
+                    'nav.contact': 'Contact Us',
+                    'nav.notifications': 'Notifications',
+                    'nav.login': 'Sign In',
+                    'nav.account': 'My Account',
+                    'nav.logout': 'Sign Out',
+                    'mobile.langBadge': 'Language',
+                    'mobile.themeBadge': 'Theme',
+                    'mobile.switchLangText': 'التبديل إلى العربية (AR)',
+                    'ministry.short': 'Accredited by Ministry of Youth and Sports - Scientific Care Directorate',
+                    'acc.backHome': 'Back to Home',
+                    'acc.checking': 'Checking account session...',
+                    'auth.loginTitle': 'Sign In to Your Account',
+                    'auth.loginSub': 'Sign in or create an account to track your profile, notifications, and certificates on BioMed Hub.',
+                    'auth.registerTitle': 'Create a New BioMed Hub Account',
+                    'auth.registerSub': 'Enter your basic details to create your registered member account.',
+                    'auth.tabLogin': 'Sign In',
+                    'auth.tabRegister': 'Create Account',
+                    'auth.fullName': 'Full Name *',
+                    'auth.fullNameLabel': 'Full Name',
+                    'auth.fullNamePh': 'e.g., Full Name',
+                    'auth.dept': 'Department *',
+                    'auth.selectDept': 'Select Department',
+                    'dept.bme': 'Biomedical Engineering',
+                    'dept.medTech': 'Medical Equipment Engineering Techniques',
+                    'dept.prosthetics': 'Prosthetics & Orthotics Engineering',
+                    'auth.uni': 'University / Institute *',
+                    'auth.uniPh': 'e.g., University of Dhi Qar',
+                    'auth.phone': 'Phone Number *',
+                    'auth.city': 'Governorate / City',
+                    'auth.cityPh': 'e.g., Karbala',
+                    'auth.education': 'Academic Status *',
+                    'auth.selectEdu': 'Select Status',
+                    'edu.student': 'Student',
+                    'edu.graduate': 'Graduate',
+                    'auth.stage': 'Academic Stage *',
+                    'profile.stageLabel': 'Academic Stage',
+                    'auth.selectStage': 'Select Stage',
+                    'stage.1': 'First Year',
+                    'stage.2': 'Second Year',
+                    'stage.3': 'Third Year',
+                    'stage.4': 'Fourth Year',
+                    'stage.5': 'Fifth Year',
+                    'stage.6': 'Sixth Year',
+                    'auth.email': 'Email Address *',
+                    'auth.password': 'Password *',
+                    'auth.confirmPassword': 'Confirm Password *',
+                    'auth.forgot': 'Forgot password?',
+                    'acc.registeredMember': 'Registered Member on BioMed Hub',
+                    'acc.editProfile': 'Edit Profile',
+                    'acc.requestAccredited': 'Request Accredited Membership',
+                    'acc.refreshCerts': 'Refresh Certificates',
+                    'acc.reqTitle': 'Request Upgrade to Accredited Member',
+                    'acc.reqSub': 'Grants workshop seat priority, a serial membership ID (BME-MEM), and early opportunity nominations.',
+                    'common.close': 'Close',
+                    'common.cancel': 'Cancel',
+                    'common.save': 'Save Changes',
+                    'acc.engDept': 'Engineering Department *',
+                    'acc.attendedQ': 'Have you attended previous BioMed Hub workshops?',
+                    'acc.attendedYes': 'Yes (Online or In-Person)',
+                    'acc.attendedNew': 'New account and will commit to upcoming sessions',
+                    'acc.reasonLabel': 'Why do you want Accredited Membership? *',
+                    'acc.reasonPh': 'Briefly state your goal and commitment to attending and participating...',
+                    'acc.submitReq': 'Submit Accreditation Request',
+                    'summary.dept': 'Department',
+                    'summary.uni': 'University / Institute',
+                    'summary.edu': 'Academic Status',
+                    'summary.phone': 'Phone Number',
+                    'summary.city': 'Governorate',
+                    'summary.role': 'Assigned Role / Title:',
+                    'profile.namePh': 'e.g., Mujtaba Maytham',
+                    'idCard.sectionTitle': 'Accredited Membership ID',
+                    'idCard.downloadPng': 'Download ID PNG',
+                    'idCard.cardSub': 'Accredited Member ID',
+                    'idCard.accreditedBadge': 'Accredited Member',
+                    'idCard.defaultName': 'Accredited Member',
+                    'idCard.serial': 'Serial Number',
+                    'idCard.issued': 'Accredited Date',
+                    'idCard.expires': 'Valid Until',
+                    'idCard.disclaimer': 'Informational membership card for BioMed Hub and not an official government document.',
+                    'myWs.title': 'My Registered Workshops',
+                    'myWs.browse': 'Browse Workshops',
+                    'myWs.loading': 'Loading registered workshops...',
+                    'notif.markAllRead': 'Mark all as read',
+                    'notif.loading': 'Loading notifications...',
+                    'certs.title': 'My Certificates',
+                    'certs.loading': 'Verifying certificates...'
+                }
+            };
+
+            function getCurrentLang() {
+                return document.documentElement.lang === 'en' ? 'en' : 'ar';
+            }
+
+            window.bmhT = function (key, fallback = '') {
+                const lang = getCurrentLang();
+                return (TRANSLATIONS[lang] && TRANSLATIONS[lang][key]) || (TRANSLATIONS.ar && TRANSLATIONS.ar[key]) || fallback || key;
+            };
+
+            function applyTranslations(lang) {
+                const dict = TRANSLATIONS[lang] || TRANSLATIONS.ar;
+                document.documentElement.lang = lang;
+                document.documentElement.dir = lang === 'en' ? 'ltr' : 'rtl';
+
+                document.querySelectorAll('[data-i18n]').forEach(el => {
+                    const k = el.getAttribute('data-i18n');
+                    if (dict[k] !== undefined) el.textContent = dict[k];
+                });
+
+                document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+                    const k = el.getAttribute('data-i18n-placeholder');
+                    if (dict[k] !== undefined) el.setAttribute('placeholder', dict[k]);
+                });
+
+                document.querySelectorAll('[data-i18n-title]').forEach(el => {
+                    const k = el.getAttribute('data-i18n-title');
+                    if (dict[k] !== undefined) el.setAttribute('title', dict[k]);
+                });
+
+                const desktopBtnText = document.getElementById('lang-toggle-text');
+                if (desktopBtnText) desktopBtnText.textContent = lang === 'en' ? 'AR' : 'EN';
+
+                const mobileBtnText = document.getElementById('mobile-lang-toggle-text');
+                if (mobileBtnText) mobileBtnText.textContent = dict['mobile.switchLangText'] || (lang === 'en' ? 'التبديل إلى العربية (AR)' : 'Switch to English (EN)');
+
+                window.dispatchEvent(new CustomEvent('bmh:langchange', { detail: { lang } }));
+            }
+
+            function toggleLanguage() {
+                const next = getCurrentLang() === 'en' ? 'ar' : 'en';
+                try {
+                    localStorage.setItem(LANG_KEY, next);
+                } catch (e) {}
+                applyTranslations(next);
+            }
+
+            applyTranslations(getCurrentLang());
+
+            document.getElementById('lang-toggle-btn')?.addEventListener('click', toggleLanguage);
+            document.getElementById('mobile-lang-toggle-btn')?.addEventListener('click', () => {
+                document.getElementById('mobile-menu')?.classList.add('hidden');
+                toggleLanguage();
+            });
+        })();
+    </script>
 
     <!-- سكريبت تبديل الوضع الداكن (مشترك بنفس مفتاح index.html) -->
     <script>
@@ -742,14 +1099,33 @@
             const mIcon = document.getElementById('mobile-theme-toggle-icon');
             const mLabel = document.getElementById('mobile-theme-toggle-text');
 
+            function getThemeLabels(isDark) {
+                const isEn = root.lang === 'en';
+                if (isEn) {
+                    return {
+                        desktop: isDark ? 'Light' : 'Dark',
+                        mobile: isDark ? 'Light Mode' : 'Dark Mode'
+                    };
+                }
+                return {
+                    desktop: isDark ? 'فاتح' : 'داكن',
+                    mobile: isDark ? 'الوضع الأصلي' : 'الوضع الداكن'
+                };
+            }
+
             function syncUI(isDark) {
+                const t = getThemeLabels(isDark);
                 if (icon) icon.className = isDark ? 'fa-solid fa-sun text-amber-400' : 'fa-solid fa-moon text-purple-600';
-                if (label) label.innerText = isDark ? 'فاتح' : 'داكن';
+                if (label) label.innerText = t.desktop;
                 if (mIcon) mIcon.className = isDark ? 'fa-solid fa-sun text-amber-400' : 'fa-solid fa-moon text-purple-600';
-                if (mLabel) mLabel.innerText = isDark ? 'الوضع الأصلي' : 'الوضع الداكن';
+                if (mLabel) mLabel.innerText = t.mobile;
             }
 
             syncUI(root.classList.contains('dark'));
+
+            window.addEventListener('bmh:langchange', () => {
+                syncUI(root.classList.contains('dark'));
+            });
 
             function toggleTheme() {
                 const nextDark = !root.classList.contains('dark');
@@ -770,6 +1146,28 @@
                     syncUI(isDark);
                 }
             });
+        })();
+    </script>
+
+    <!-- Script مؤشر النبض -->
+    <script>
+        (function () {
+            const path = document.getElementById('bmh-ecg-progress');
+            if (!path) return;
+            const totalLen = path.getTotalLength ? path.getTotalLength() : 420;
+            path.style.strokeDasharray = totalLen;
+            path.style.strokeDashoffset = totalLen;
+
+            function updatePulse() {
+                const doc = document.documentElement;
+                const maxScroll = doc.scrollHeight - doc.clientHeight;
+                const progress = maxScroll > 0 ? Math.min(1, Math.max(0, window.scrollY / maxScroll)) : 0.25;
+                path.style.strokeDashoffset = totalLen * (1 - progress);
+            }
+
+            window.addEventListener('scroll', updatePulse, { passive: true });
+            window.addEventListener('resize', updatePulse);
+            updatePulse();
         })();
     </script>
 
@@ -822,36 +1220,37 @@
 
         const CERT_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQNOhVQIEif-0FyS11UaWQlOOxVwu_lvMrV8zRUDTuqTRhCz5pcgNemtJlqZ-5lRE-6XiICy6MSeW-u/pub?gid=1069962653&single=true&output=csv';
         const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        const isEn = () => document.documentElement.lang === 'en';
+        const localeDate = () => isEn() ? 'en-GB' : 'ar-IQ';
 
-        // كافة الدول العربية الـ 22 + دول إضافية شائعة
         const PHONE_COUNTRIES = [
-            { code: 'IQ', name: 'العراق', dial: '+964', flag: '🇮🇶' },
-            { code: 'AE', name: 'الإمارات', dial: '+971', flag: '🇦🇪' },
-            { code: 'SA', name: 'السعودية', dial: '+966', flag: '🇸🇦' },
-            { code: 'JO', name: 'الأردن', dial: '+962', flag: '🇯🇴' },
-            { code: 'KW', name: 'الكويت', dial: '+965', flag: '🇰🇼' },
-            { code: 'QA', name: 'قطر', dial: '+974', flag: '🇶🇦' },
-            { code: 'BH', name: 'البحرين', dial: '+973', flag: '🇧🇭' },
-            { code: 'OM', name: 'عُمان', dial: '+968', flag: '🇴🇲' },
-            { code: 'EG', name: 'مصر', dial: '+20', flag: '🇪🇬' },
-            { code: 'LB', name: 'لبنان', dial: '+961', flag: '🇱🇧' },
-            { code: 'SY', name: 'سوريا', dial: '+963', flag: '🇸🇾' },
-            { code: 'PS', name: 'فلسطين', dial: '+970', flag: '🇵🇸' },
-            { code: 'YE', name: 'اليمن', dial: '+967', flag: '🇾🇪' },
-            { code: 'SD', name: 'السودان', dial: '+249', flag: '🇸🇩' },
-            { code: 'LY', name: 'ليبيا', dial: '+218', flag: '🇱🇾' },
-            { code: 'TN', name: 'تونس', dial: '+216', flag: '🇹🇳' },
-            { code: 'DZ', name: 'الجزائر', dial: '+213', flag: '🇩🇿' },
-            { code: 'MA', name: 'المغرب', dial: '+212', flag: '🇲🇦' },
-            { code: 'MR', name: 'موريتانيا', dial: '+222', flag: '🇲🇷' },
-            { code: 'SO', name: 'الصومال', dial: '+252', flag: '🇸🇴' },
-            { code: 'DJ', name: 'جيبوتي', dial: '+253', flag: '🇩🇯' },
-            { code: 'KM', name: 'جزر القمر', dial: '+269', flag: '🇰🇲' },
-            { code: 'TR', name: 'تركيا', dial: '+90', flag: '🇹🇷' },
-            { code: 'IR', name: 'إيران', dial: '+98', flag: '🇮🇷' },
-            { code: 'US', name: 'الولايات المتحدة', dial: '+1', flag: '🇺🇸' },
-            { code: 'GB', name: 'المملكة المتحدة', dial: '+44', flag: '🇬🇧' },
-            { code: 'DE', name: 'ألمانيا', dial: '+49', flag: '🇩🇪' }
+            { code: 'IQ', nameAr: 'العراق', nameEn: 'Iraq', dial: '+964', flag: '🇮🇶' },
+            { code: 'AE', nameAr: 'الإمارات', nameEn: 'UAE', dial: '+971', flag: '🇦🇪' },
+            { code: 'SA', nameAr: 'السعودية', nameEn: 'Saudi Arabia', dial: '+966', flag: '🇸🇦' },
+            { code: 'JO', nameAr: 'الأردن', nameEn: 'Jordan', dial: '+962', flag: '🇯🇴' },
+            { code: 'KW', nameAr: 'الكويت', nameEn: 'Kuwait', dial: '+965', flag: '🇰🇼' },
+            { code: 'QA', nameAr: 'قطر', nameEn: 'Qatar', dial: '+974', flag: '🇶🇦' },
+            { code: 'BH', nameAr: 'البحرين', nameEn: 'Bahrain', dial: '+973', flag: '🇧🇭' },
+            { code: 'OM', nameAr: 'عُمان', nameEn: 'Oman', dial: '+968', flag: '🇴🇲' },
+            { code: 'EG', nameAr: 'مصر', nameEn: 'Egypt', dial: '+20', flag: '🇪🇬' },
+            { code: 'LB', nameAr: 'لبنان', nameEn: 'Lebanon', dial: '+961', flag: '🇱🇧' },
+            { code: 'SY', nameAr: 'سوريا', nameEn: 'Syria', dial: '+963', flag: '🇸🇾' },
+            { code: 'PS', nameAr: 'فلسطين', nameEn: 'Palestine', dial: '+970', flag: '🇵🇸' },
+            { code: 'YE', nameAr: 'اليمن', nameEn: 'Yemen', dial: '+967', flag: '🇾🇪' },
+            { code: 'SD', nameAr: 'السودان', nameEn: 'Sudan', dial: '+249', flag: '🇸🇩' },
+            { code: 'LY', nameAr: 'ليبيا', nameEn: 'Libya', dial: '+218', flag: '🇱🇾' },
+            { code: 'TN', nameAr: 'تونس', nameEn: 'Tunisia', dial: '+216', flag: '🇹🇳' },
+            { code: 'DZ', nameAr: 'الجزائر', nameEn: 'Algeria', dial: '+213', flag: '🇩🇿' },
+            { code: 'MA', nameAr: 'المغرب', nameEn: 'Morocco', dial: '+212', flag: '🇲🇦' },
+            { code: 'MR', nameAr: 'موريتانيا', nameEn: 'Mauritania', dial: '+222', flag: '🇲🇷' },
+            { code: 'SO', nameAr: 'الصومال', nameEn: 'Somalia', dial: '+252', flag: '🇸🇴' },
+            { code: 'DJ', nameAr: 'جيبوتي', nameEn: 'Djibouti', dial: '+253', flag: '🇩🇯' },
+            { code: 'KM', nameAr: 'جزر القمر', nameEn: 'Comoros', dial: '+269', flag: '🇰🇲' },
+            { code: 'TR', nameAr: 'تركيا', nameEn: 'Turkey', dial: '+90', flag: '🇹🇷' },
+            { code: 'IR', nameAr: 'إيران', nameEn: 'Iran', dial: '+98', flag: '🇮🇷' },
+            { code: 'US', nameAr: 'الولايات المتحدة', nameEn: 'USA', dial: '+1', flag: '🇺🇸' },
+            { code: 'GB', nameAr: 'المملكة المتحدة', nameEn: 'UK', dial: '+44', flag: '🇬🇧' },
+            { code: 'DE', nameAr: 'ألمانيا', nameEn: 'Germany', dial: '+49', flag: '🇩🇪' }
         ];
 
         const COUNTRY_TO_DIAL = Object.fromEntries(PHONE_COUNTRIES.map(c => [c.code, c.dial]));
@@ -864,14 +1263,15 @@
         const manualDialSelection = { reg: false, profile: false };
 
         function populateDialSelects() {
-            const optionsHtml = PHONE_COUNTRIES.map(c =>
-                `<option value="${esc(c.dial)}" data-country="${esc(c.code)}" title="${esc(c.name)} (${esc(c.dial)})">${c.flag} ${esc(c.dial)} ${esc(c.name)}</option>`
-            ).join('');
-
+            const en = isEn();
             [regDialSelect, profileDialSelect].forEach(sel => {
                 if (!sel) return;
-                sel.innerHTML = optionsHtml;
-                sel.value = '+964';
+                const prevVal = sel.value || '+964';
+                sel.innerHTML = PHONE_COUNTRIES.map(c => {
+                    const cName = en ? c.nameEn : c.nameAr;
+                    return `<option value="${esc(c.dial)}" data-country="${esc(c.code)}" title="${esc(cName)} (${esc(c.dial)})">${c.flag} ${esc(c.dial)} ${esc(cName)}</option>`;
+                }).join('');
+                sel.value = prevVal;
             });
         }
 
@@ -923,7 +1323,6 @@
 
         async function autoDetectCountryDialCode() {
             let detectedDial = '+964';
-
             try {
                 const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
                 if (tz === 'Asia/Baghdad') detectedDial = '+964';
@@ -973,12 +1372,11 @@
             const cleaned = cleanCertText(val);
             if (!cleaned) return '';
             if (/^https?:\/\//i.test(cleaned) || cleaned.includes('drive.google.com')) {
-                return 'محاضر الورشة';
+                return isEn() ? 'Workshop Lecturer' : 'محاضر الورشة';
             }
             return cleaned;
         }
 
-        // استخراج التسمية أو الصفة أو الدور المخصص للترقية الثالثة (يختارها المدير)
         function extractAssignedRoleTitle(data) {
             if (!data || typeof data !== 'object') return '';
             const candidates = [
@@ -1066,8 +1464,10 @@
             if (!uid) return;
             try {
                 await addDoc(collection(db, 'members', uid, 'notifications'), {
-                    title: 'أهلاً وسهلاً بيك في BioMed Hub',
-                    body: 'تم إنشاء حسابك كعضو مسجل بنجاح. تقدر من هنا تراجع بياناتك، تقدم طلب العضوية المعتمدة، تتابع شهاداتك، وتوصلك إشعارات الورش.',
+                    title: isEn() ? 'Welcome to BioMed Hub' : 'أهلاً وسهلاً بيك في BioMed Hub',
+                    body: isEn()
+                        ? 'Your member account has been created successfully. You can review your profile, request accredited membership, track certificates, and receive workshop alerts here.'
+                        : 'تم إنشاء حسابك كعضو مسجل بنجاح. تقدر من هنا تراجع بياناتك، تقدم طلب العضوية المعتمدة، تتابع شهاداتك، وتوصلك إشعارات الورش.',
                     read: false,
                     createdAt: Date.now()
                 });
@@ -1081,6 +1481,7 @@
             const badgeEl = document.getElementById('notifications-unread-badge');
             const markAllBtn = document.getElementById('mark-all-read-btn');
             if (!listEl || !badgeEl || !user) return;
+            const en = isEn();
 
             try {
                 const items = [];
@@ -1097,7 +1498,7 @@
                     items.push({
                         id: d.id,
                         source: 'public',
-                        title: data.title || 'إشعار من BioMed Hub',
+                        title: data.title || (en ? 'BioMed Hub Notice' : 'إشعار من BioMed Hub'),
                         body: data.body || '',
                         link: data.link || '',
                         createdAt: data.createdAt || 0,
@@ -1108,16 +1509,16 @@
                 items.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 
                 const unreadCount = items.filter(n => !n.read).length;
-                badgeEl.innerText = `${unreadCount} جديد`;
+                badgeEl.innerText = en ? `${unreadCount} New` : `${unreadCount} جديد`;
                 updateNavNotifCounter(unreadCount);
 
                 if (!items.length) {
-                    listEl.innerHTML = `<div class="bg-slate-50 rounded-2xl border border-slate-100 p-4 text-center text-xs text-slate-500">لا توجد إشعارات جديدة حالياً.</div>`;
+                    listEl.innerHTML = `<div class="bg-slate-50 rounded-2xl border border-slate-100 p-4 text-center text-xs text-slate-500">${en ? 'No new notifications right now.' : 'لا توجد إشعارات جديدة حالياً.'}</div>`;
                     return;
                 }
 
                 listEl.innerHTML = items.map(n => {
-                    const dateStr = n.createdAt ? new Date(n.createdAt).toLocaleDateString('ar-IQ') : '';
+                    const dateStr = n.createdAt ? new Date(n.createdAt).toLocaleDateString(localeDate()) : '';
                     const unreadClass = n.read ? 'bg-slate-50/70 border-slate-100' : 'bg-purple-50 border-purple-200';
                     return `
                         <div data-notif-id="${esc(n.id)}" data-source="${esc(n.source)}"
@@ -1125,10 +1526,10 @@
                             <div class="space-y-1">
                                 <div class="flex items-center gap-2">
                                     ${!n.read ? '<span class="w-2 h-2 rounded-full bg-purple-600 shrink-0"></span>' : ''}
-                                    <h4 class="text-xs font-extrabold text-purple-900">${esc(n.title || 'إشعار')}</h4>
+                                    <h4 class="text-xs font-extrabold text-purple-900">${esc(n.title || (en ? 'Notification' : 'إشعار'))}</h4>
                                 </div>
                                 <p class="text-xs text-slate-600 leading-relaxed">${esc(n.body || '')}</p>
-                                ${n.link ? `<a href="${esc(n.link)}" target="_blank" rel="noopener noreferrer" class="inline-block text-[11px] font-bold text-purple-700 hover:underline pt-0.5">فتح الرابط <i class="fa-solid fa-arrow-left mr-1"></i></a>` : ''}
+                                ${n.link ? `<a href="${esc(n.link)}" target="_blank" rel="noopener noreferrer" class="inline-block text-[11px] font-bold text-purple-700 hover:underline pt-0.5">${en ? 'Open Link' : 'فتح الرابط'} <i class="fa-solid fa-arrow-left rtl:inline hidden ms-1"></i><i class="fa-solid fa-arrow-right ltr:inline hidden ms-1"></i></a>` : ''}
                             </div>
                             <span class="text-[10px] text-slate-400 shrink-0">${esc(dateStr)}</span>
                         </div>
@@ -1174,7 +1575,7 @@
                 }
             } catch (err) {
                 console.error('Error loading notifications:', err);
-                listEl.innerHTML = `<div class="bg-slate-50 rounded-2xl border border-slate-100 p-4 text-center text-xs text-slate-500">لا توجد إشعارات حالياً.</div>`;
+                listEl.innerHTML = `<div class="bg-slate-50 rounded-2xl border border-slate-100 p-4 text-center text-xs text-slate-500">${en ? 'No notifications right now.' : 'لا توجد إشعارات حالياً.'}</div>`;
             }
         }
 
@@ -1209,6 +1610,7 @@
 
         function setAuthMode(registerMode) {
             isRegisterMode = registerMode;
+            const en = isEn();
             authErrorMsg.classList.add('hidden');
             authSuccessMsg.classList.add('hidden');
             if (isRegisterMode) {
@@ -1216,22 +1618,33 @@
                 tabLogin.className = 'py-2 rounded-lg text-xs font-bold text-purple-700 hover:bg-purple-100 transition';
                 registerExtraFields.classList.remove('hidden');
                 confirmPasswordBox.classList.remove('hidden');
-                authModalTitle.innerText = 'إنشاء حساب جديد في BioMed Hub';
-                authModalSubtitle.innerText = 'أدخل بياناتك الأساسية لإنشاء حسابك كعضو مسجل في المنصة.';
-                authSubmitBtn.innerText = 'إنشاء الحساب';
+                authModalTitle.innerText = en ? 'Create a New BioMed Hub Account' : 'إنشاء حساب جديد في BioMed Hub';
+                authModalSubtitle.innerText = en ? 'Enter your basic details to create your registered member account.' : 'أدخل بياناتك الأساسية لإنشاء حسابك كعضو مسجل في المنصة.';
+                authSubmitBtn.innerText = en ? 'Create Account' : 'إنشاء الحساب';
             } else {
                 tabLogin.className = 'py-2 rounded-lg text-xs font-bold bg-purple-600 text-white shadow-sm transition';
                 tabRegister.className = 'py-2 rounded-lg text-xs font-bold text-purple-700 hover:bg-purple-100 transition';
                 registerExtraFields.classList.add('hidden');
                 confirmPasswordBox.classList.add('hidden');
-                authModalTitle.innerText = 'تسجيل الدخول إلى حسابك';
-                authModalSubtitle.innerText = 'سجل دخولك لمتابعة ملفك، إشعاراتك، وشهاداتك.';
-                authSubmitBtn.innerText = 'تسجيل الدخول';
+                authModalTitle.innerText = en ? 'Sign In to Your Account' : 'تسجيل الدخول إلى حسابك';
+                authModalSubtitle.innerText = en ? 'Sign in to track your profile, notifications, and certificates.' : 'سجل دخولك لمتابعة ملفك، إشعاراتك، وشهاداتك.';
+                authSubmitBtn.innerText = en ? 'Sign In' : 'تسجيل الدخول';
             }
         }
 
         const urlParams = new URLSearchParams(window.location.search);
         setAuthMode(urlParams.get('mode') === 'register');
+
+        window.addEventListener('bmh:langchange', () => {
+            populateDialSelects();
+            setAuthMode(isRegisterMode);
+            if (currentUser) {
+                renderProfileSummary(currentMemberData);
+                loadUserRegisteredWorkshops(currentUser);
+                loadUserNotifications(currentUser);
+                if (currentUser.email) loadUserCertificates(currentUser.email);
+            }
+        });
 
         tabLogin.addEventListener('click', () => setAuthMode(false));
         tabRegister.addEventListener('click', () => setAuthMode(true));
@@ -1272,12 +1685,13 @@
             const statusBanner = document.getElementById('membership-status-banner');
             const openBtn = document.getElementById('open-accredited-request-btn');
             const idSection = document.getElementById('accredited-id-section');
+            const en = isEn();
 
             const isAccredited = data.membershipStatus === 'accredited' && !!data.membershipCode;
             const isPending = data.membershipStatus === 'pending';
             const isSuspended = data.membershipStatus === 'suspended';
 
-            const deptStr = data.department || data.accreditedRequest?.department || 'هندسة الطب الحياتي';
+            const deptStr = data.department || data.accreditedRequest?.department || (en ? 'Biomedical Engineering' : 'هندسة الطب الحياتي');
             const roleTitle = isAccredited ? extractAssignedRoleTitle(data) : '';
 
             if (roleTitle) {
@@ -1291,7 +1705,7 @@
             }
 
             if (isAccredited) {
-                tierBadge.innerText = `عضو معتمد (${data.membershipCode})`;
+                tierBadge.innerText = en ? `Accredited Member (${data.membershipCode})` : `عضو معتمد (${data.membershipCode})`;
                 tierBadge.className = 'bg-emerald-100 text-emerald-800 text-[11px] font-extrabold px-3 py-0.5 rounded-full inline-block';
                 statusPill.classList.add('hidden');
                 statusBanner.classList.add('hidden');
@@ -1301,10 +1715,10 @@
                 idSection.classList.remove('hidden');
                 const approvedTs = data.accreditedAt || Date.now();
                 const expiryTs = data.expiresAt || computeExpiryTimestamp(approvedTs);
-                const approvedDate = new Date(approvedTs).toLocaleDateString('ar-IQ');
-                const expiryDate = new Date(expiryTs).toLocaleDateString('ar-IQ');
+                const approvedDate = new Date(approvedTs).toLocaleDateString(localeDate());
+                const expiryDate = new Date(expiryTs).toLocaleDateString(localeDate());
                 const metaParts = [data.university, data.city].filter(Boolean).join(' • ') || 'BioMed Hub';
-                const fullName = data.fullName || 'عضو معتمد';
+                const fullName = data.fullName || (en ? 'Accredited Member' : 'عضو معتمد');
                 const codeStr = data.membershipCode;
 
                 document.getElementById('id-card-header-code').innerText = codeStr;
@@ -1332,20 +1746,20 @@
                 renderQrElement('id1-qr-container', verifyUrl, qrSize);
             } else {
                 idSection.classList.add('hidden');
-                tierBadge.innerText = 'عضو مسجل في BioMed Hub';
+                tierBadge.innerText = en ? 'Registered Member on BioMed Hub' : 'عضو مسجل في BioMed Hub';
                 tierBadge.className = 'bg-purple-100 text-purple-800 text-[11px] font-bold px-3 py-0.5 rounded-full inline-block';
                 openBtn.classList.remove('hidden');
 
                 if (isPending) {
-                    statusPill.innerText = 'طلب العضوية المعتمدة قيد المراجعة';
+                    statusPill.innerText = en ? 'Accreditation Request Under Review' : 'طلب العضوية المعتمدة قيد المراجعة';
                     statusPill.className = 'bg-amber-100 text-amber-800 text-[11px] font-bold px-2.5 py-0.5 rounded-full inline-block';
-                    statusBanner.innerText = 'طلبك للعضوية المعتمدة مسجل وقيد المراجعة من قِبل الإدارة.';
+                    statusBanner.innerText = en ? 'Your accredited membership request is recorded and under review by the administration.' : 'طلبك للعضوية المعتمدة مسجل وقيد المراجعة من قِبل الإدارة.';
                     statusBanner.className = 'text-xs font-bold p-3 rounded-xl bg-amber-50 text-amber-800 border border-amber-200';
                     statusBanner.classList.remove('hidden');
                 } else if (isSuspended) {
-                    statusPill.innerText = 'العضوية المعتمدة معلقة مؤقتاً';
+                    statusPill.innerText = en ? 'Accredited Membership Suspended' : 'العضوية المعتمدة معلقة مؤقتاً';
                     statusPill.className = 'bg-red-100 text-red-700 text-[11px] font-bold px-2.5 py-0.5 rounded-full inline-block';
-                    statusBanner.innerText = 'العضوية المعتمدة معلقة حالياً؛ يمكنك تحديث بياناتك وإعادة التقديم عند الحاجة.';
+                    statusBanner.innerText = en ? 'Your accredited membership is currently suspended; you can update your profile and reapply when needed.' : 'العضوية المعتمدة معلقة حالياً؛ يمكنك تحديث بياناتك وإعادة التقديم عند الحاجة.';
                     statusBanner.className = 'text-xs font-bold p-3 rounded-xl bg-red-50 text-red-700 border border-red-200';
                     statusBanner.classList.remove('hidden');
                 } else {
@@ -1367,10 +1781,15 @@
 
         function renderProfileSummary(data) {
             currentMemberData = data || {};
-            document.getElementById('account-display-name').innerText = data.fullName ? `مرحباً، ${data.fullName}` : 'حسابي';
+            const en = isEn();
+            document.getElementById('account-display-name').innerText = data.fullName
+                ? (en ? `Welcome, ${data.fullName}` : `مرحباً، ${data.fullName}`)
+                : (en ? 'My Account' : 'حسابي');
             document.getElementById('summary-department').innerText = data.department || '-';
             document.getElementById('summary-university').innerText = data.university || '-';
-            document.getElementById('summary-education').innerText = (data.education === 'طالب' && data.stage) ? `طالب (${data.stage})` : (data.education || '-');
+            document.getElementById('summary-education').innerText = (data.education === 'طالب' && data.stage)
+                ? `${en ? 'Student' : 'طالب'} (${data.stage})`
+                : (data.education || '-');
             document.getElementById('summary-phone').innerText = data.phone || '-';
             document.getElementById('summary-city').innerText = data.city || '-';
             renderMembershipUI(data);
@@ -1405,6 +1824,7 @@
         document.getElementById('accredited-request-form').addEventListener('submit', async (e) => {
             e.preventDefault();
             if (!currentUser) return;
+            const en = isEn();
 
             const btn = document.getElementById('submit-accredited-request-btn');
             const msgEl = document.getElementById('acc-request-msg');
@@ -1414,12 +1834,12 @@
 
             if (!department || !reason) {
                 msgEl.className = 'text-xs font-bold text-red-600';
-                msgEl.innerText = 'يرجى اختيار القسم وكتابة سبب التقديم.';
+                msgEl.innerText = en ? 'Please select a department and enter your reason.' : 'يرجى اختيار القسم وكتابة سبب التقديم.';
                 return;
             }
 
             btn.disabled = true;
-            btn.innerText = 'جاري الإرسال...';
+            btn.innerText = en ? 'Submitting...' : 'جاري الإرسال...';
             msgEl.innerText = '';
 
             try {
@@ -1442,18 +1862,17 @@
                 await setDoc(doc(db, 'members', currentUser.uid), updatedData, { merge: true });
                 renderProfileSummary({ ...currentMemberData, ...updatedData });
                 msgEl.className = 'text-xs font-bold text-emerald-700';
-                msgEl.innerText = 'تم إرسال طلب العضوية المعتمدة بنجاح وهو الآن قيد المراجعة.';
+                msgEl.innerText = en ? 'Your accredited membership request has been submitted and is now under review.' : 'تم إرسال طلب العضوية المعتمدة بنجاح وهو الآن قيد المراجعة.';
             } catch (err) {
                 console.error('Error submitting accredited request:', err);
                 msgEl.className = 'text-xs font-bold text-red-600';
-                msgEl.innerText = 'تعذر إرسال الطلب، حاول مرة أخرى.';
+                msgEl.innerText = en ? 'Failed to submit request. Please try again.' : 'تعذر إرسال الطلب، حاول مرة أخرى.';
             } finally {
                 btn.disabled = false;
-                btn.innerText = 'إرسال طلب الاعتماد';
+                btn.innerText = en ? 'Submit Accreditation Request' : 'إرسال طلب الاعتماد';
             }
         });
 
-        // تصدير بطاقة الهوية بقياس ID-1 القياسي (85.60mm x 53.98mm) بدقة عالية PNG مع الترقية الثالثة وباركود QR وتاريخ النفاذ
         document.getElementById('download-id-png-btn')?.addEventListener('click', async () => {
             try {
                 const width = 1011;
@@ -1462,6 +1881,7 @@
                 canvas.width = width;
                 canvas.height = height;
                 const ctx = canvas.getContext('2d');
+                const en = isEn();
 
                 const grad = ctx.createLinearGradient(0, 0, width, height);
                 grad.addColorStop(0, '#2e1065');
@@ -1501,7 +1921,7 @@
 
                 ctx.fillStyle = '#ddd6fe';
                 ctx.font = '500 19px Tajawal, sans-serif';
-                ctx.fillText('هوية عضوية معتمدة', width - 168, 114);
+                ctx.fillText(en ? 'Accredited Member ID' : 'هوية عضوية معتمدة', width - 168, 114);
 
                 const isAccredited = currentMemberData.membershipStatus === 'accredited' && !!currentMemberData.membershipCode;
                 const roleTitle = isAccredited ? extractAssignedRoleTitle(currentMemberData) : '';
@@ -1509,11 +1929,11 @@
                 ctx.textAlign = 'left';
                 ctx.fillStyle = 'rgba(52, 211, 153, 0.22)';
                 ctx.beginPath();
-                ctx.roundRect(56, 48, 190, 44, 22);
+                ctx.roundRect(56, 48, 215, 44, 22);
                 ctx.fill();
                 ctx.fillStyle = '#a7f3d0';
-                ctx.font = 'bold 21px Tajawal, sans-serif';
-                ctx.fillText('عضو معتمد', 100, 77);
+                ctx.font = 'bold 20px Tajawal, sans-serif';
+                ctx.fillText(en ? 'Accredited Member' : 'عضو معتمد', 84, 77);
 
                 if (roleTitle) {
                     ctx.fillStyle = 'rgba(251, 191, 36, 0.22)';
@@ -1525,14 +1945,14 @@
                     ctx.fillText(roleTitle, 74, 125);
                 }
 
-                const fullName = currentMemberData.fullName || 'عضو معتمد';
-                const deptStr = currentMemberData.department || currentMemberData.accreditedRequest?.department || 'هندسة الطب الحياتي';
+                const fullName = currentMemberData.fullName || (en ? 'Accredited Member' : 'عضو معتمد');
+                const deptStr = currentMemberData.department || currentMemberData.accreditedRequest?.department || (en ? 'Biomedical Engineering' : 'هندسة الطب الحياتي');
                 const metaLine = [currentMemberData.university, currentMemberData.city].filter(Boolean).join(' • ') || 'BioMed Hub';
                 const codeStr = currentMemberData.membershipCode || 'BME-MEM-0001';
                 const approvedTs = currentMemberData.accreditedAt || Date.now();
                 const expiryTs = currentMemberData.expiresAt || computeExpiryTimestamp(approvedTs);
-                const dateStr = new Date(approvedTs).toLocaleDateString('ar-IQ');
-                const expiryStr = new Date(expiryTs).toLocaleDateString('ar-IQ');
+                const dateStr = new Date(approvedTs).toLocaleDateString(localeDate());
+                const expiryStr = new Date(expiryTs).toLocaleDateString(localeDate());
 
                 ctx.textAlign = 'right';
                 ctx.fillStyle = '#ffffff';
@@ -1556,7 +1976,6 @@
                 ctx.font = '500 23px Tajawal, sans-serif';
                 ctx.fillText(metaLine, width - 256, nextY);
 
-                // رسم باركود QR في الجهة اليسرى من البطاقة
                 const verifyUrl = buildVerificationUrl(codeStr, fullName, deptStr, roleTitle);
                 const tempQrHolder = document.createElement('div');
                 tempQrHolder.style.position = 'fixed';
@@ -1598,41 +2017,41 @@
                 ctx.lineTo(width - 56, 466);
                 ctx.stroke();
 
-                // الرقم التسلسلي (يمين)
                 ctx.textAlign = 'right';
                 ctx.fillStyle = '#c4b5fd';
                 ctx.font = '500 18px Tajawal, sans-serif';
-                ctx.fillText('الرقم التسلسلي للعضوية', width - 56, 502);
+                ctx.fillText(en ? 'Membership Serial' : 'الرقم التسلسلي للعضوية', width - 56, 502);
 
                 ctx.fillStyle = '#fcd34d';
                 ctx.font = 'bold 30px Tajawal, sans-serif';
                 ctx.fillText(codeStr, width - 56, 545);
 
-                // تاريخ الاعتماد (وسط)
                 ctx.textAlign = 'center';
                 ctx.fillStyle = '#c4b5fd';
                 ctx.font = '500 18px Tajawal, sans-serif';
-                ctx.fillText('تاريخ الاعتماد', width / 2, 502);
+                ctx.fillText(en ? 'Accredited Date' : 'تاريخ الاعتماد', width / 2, 502);
 
                 ctx.fillStyle = '#ffffff';
                 ctx.font = 'bold 24px Tajawal, sans-serif';
                 ctx.fillText(dateStr, width / 2, 544);
 
-                // تاريخ النفاذ (يسار)
                 ctx.textAlign = 'left';
                 ctx.fillStyle = '#c4b5fd';
                 ctx.font = '500 18px Tajawal, sans-serif';
-                ctx.fillText('تاريخ النفاذ', 56, 502);
+                ctx.fillText(en ? 'Valid Until' : 'تاريخ النفاذ', 56, 502);
 
                 ctx.fillStyle = '#a7f3d0';
                 ctx.font = 'bold 24px Tajawal, sans-serif';
                 ctx.fillText(expiryStr, 56, 544);
 
-                // التنويه التعريفي أسفل البطاقة
                 ctx.textAlign = 'center';
                 ctx.fillStyle = 'rgba(221, 214, 254, 0.85)';
                 ctx.font = '500 16px Tajawal, sans-serif';
-                ctx.fillText('بطاقة عضوية تعريفية خاصة بمنصة BioMed Hub وليست وثيقة رسمية.', width / 2, 602);
+                ctx.fillText(
+                    en ? 'Informational membership card for BioMed Hub and not an official government document.' : 'بطاقة عضوية تعريفية خاصة بمنصة BioMed Hub وليست وثيقة رسمية.',
+                    width / 2,
+                    602
+                );
 
                 canvas.toBlob((blob) => {
                     if (!blob) return;
@@ -1647,13 +2066,14 @@
                 }, 'image/png', 1);
             } catch (err) {
                 console.error('Error generating ID PNG:', err);
-                alert('تعذر تصدير الهوية PNG حالياً.');
+                alert(isEn() ? 'Could not export ID PNG right now.' : 'تعذر تصدير الهوية PNG حالياً.');
             }
         });
 
         document.getElementById('profile-form').addEventListener('submit', async (e) => {
             e.preventDefault();
             if (!currentUser) return;
+            const en = isEn();
 
             const saveBtn = document.getElementById('save-profile-btn');
             const statusEl = document.getElementById('profile-save-status');
@@ -1670,14 +2090,14 @@
             if (rawPhone && !isValidPhoneWithDial(dialCode, rawPhone)) {
                 statusEl.className = 'text-xs font-bold text-red-600';
                 statusEl.innerText = dialCode === '+964'
-                    ? 'يرجى كتابة رقم هاتف عراقي صحيح (مثال: 7XXXXXXXXX أو 07XXXXXXXXX)'
-                    : 'يرجى كتابة رقم هاتف صحيح بعد اختيار مفتاح الدولة';
+                    ? (en ? 'Please enter a valid Iraqi phone number (e.g., 7XXXXXXXXX or 07XXXXXXXXX)' : 'يرجى كتابة رقم هاتف عراقي صحيح (مثال: 7XXXXXXXXX أو 07XXXXXXXXX)')
+                    : (en ? 'Please enter a valid phone number after selecting the country code' : 'يرجى كتابة رقم هاتف صحيح بعد اختيار مفتاح الدولة');
                 statusEl.classList.remove('hidden');
                 return;
             }
 
             saveBtn.disabled = true;
-            saveBtn.innerText = 'جاري الحفظ...';
+            saveBtn.innerText = en ? 'Saving...' : 'جاري الحفظ...';
             statusEl.classList.add('hidden');
 
             try {
@@ -1685,16 +2105,16 @@
                 await setDoc(doc(db, 'members', currentUser.uid), updatedData, { merge: true });
                 renderProfileSummary({ ...currentMemberData, ...updatedData });
                 statusEl.className = 'text-xs font-bold text-emerald-700';
-                statusEl.innerText = 'تم حفظ بيانات الحساب بنجاح';
+                statusEl.innerText = en ? 'Account details saved successfully' : 'تم حفظ بيانات الحساب بنجاح';
                 statusEl.classList.remove('hidden');
                 setTimeout(() => setEditPanelOpen(false), 900);
             } catch (err) {
                 statusEl.className = 'text-xs font-bold text-red-600';
-                statusEl.innerText = 'تعذر حفظ البيانات، حاول مرة أخرى';
+                statusEl.innerText = en ? 'Could not save details, please try again' : 'تعذر حفظ البيانات، حاول مرة أخرى';
                 statusEl.classList.remove('hidden');
             } finally {
                 saveBtn.disabled = false;
-                saveBtn.innerText = 'حفظ البيانات';
+                saveBtn.innerText = en ? 'Save Changes' : 'حفظ البيانات';
             }
         });
 
@@ -1702,6 +2122,7 @@
             e.preventDefault();
             authErrorMsg.classList.add('hidden');
             authSuccessMsg.classList.add('hidden');
+            const en = isEn();
 
             const email = document.getElementById('auth-email').value.trim();
             const password = document.getElementById('auth-password').value;
@@ -1719,30 +2140,30 @@
                 const confirmPass = document.getElementById('auth-password-confirm').value;
 
                 if (!fullName || !department || !university || !rawPhone || !education) {
-                    authErrorMsg.innerText = 'يرجى ملء الاسم، القسم، الجامعة، رقم الهاتف، والتحصيل الدراسي.';
+                    authErrorMsg.innerText = en ? 'Please fill in name, department, university, phone number, and academic status.' : 'يرجى ملء الاسم، القسم، الجامعة، رقم الهاتف، والتحصيل الدراسي.';
                     authErrorMsg.classList.remove('hidden');
                     return;
                 }
                 if (!isValidPhoneWithDial(dialCode, rawPhone)) {
                     authErrorMsg.innerText = dialCode === '+964'
-                        ? 'يرجى إدخال رقم هاتف عراقي صحيح (مثال: 7XXXXXXXXX أو 07XXXXXXXXX).'
-                        : 'يرجى إدخال رقم هاتف صحيح بعد اختيار مفتاح الدولة.';
+                        ? (en ? 'Please enter a valid Iraqi phone number (e.g., 7XXXXXXXXX or 07XXXXXXXXX).' : 'يرجى إدخال رقم هاتف عراقي صحيح (مثال: 7XXXXXXXXX أو 07XXXXXXXXX).')
+                        : (en ? 'Please enter a valid phone number after selecting the country code.' : 'يرجى إدخال رقم هاتف صحيح بعد اختيار مفتاح الدولة.');
                     authErrorMsg.classList.remove('hidden');
                     return;
                 }
                 if (education === 'طالب' && !stage) {
-                    authErrorMsg.innerText = 'يرجى اختيار المرحلة الدراسية.';
+                    authErrorMsg.innerText = en ? 'Please select your academic stage.' : 'يرجى اختيار المرحلة الدراسية.';
                     authErrorMsg.classList.remove('hidden');
                     return;
                 }
                 if (password !== confirmPass) {
-                    authErrorMsg.innerText = 'رمز السر وتأكيد رمز السر غير متطابقين.';
+                    authErrorMsg.innerText = en ? 'Passwords do not match.' : 'رمز السر وتأكيد رمز السر غير متطابقين.';
                     authErrorMsg.classList.remove('hidden');
                     return;
                 }
 
                 authSubmitBtn.disabled = true;
-                authSubmitBtn.innerText = 'جاري إنشاء الحساب...';
+                authSubmitBtn.innerText = en ? 'Creating account...' : 'جاري إنشاء الحساب...';
 
                 try {
                     const cred = await createUserWithEmailAndPassword(auth, email, password);
@@ -1763,10 +2184,10 @@
                     }, { merge: true });
                     await createWelcomeNotification(cred.user.uid);
                 } catch (err) {
-                    let msg = 'حدث خطأ أثناء إنشاء الحساب، حاول مرة أخرى.';
-                    if (err.code === 'auth/email-already-in-use') msg = 'هذا البريد مسجل مسبقاً، اختر "تسجيل الدخول".';
-                    else if (err.code === 'auth/weak-password') msg = 'رمز السر يجب أن يكون 6 أحرف على الأقل.';
-                    else if (err.code === 'auth/invalid-email') msg = 'صيغة البريد الإلكتروني غير صحيحة.';
+                    let msg = en ? 'An error occurred while creating the account. Please try again.' : 'حدث خطأ أثناء إنشاء الحساب، حاول مرة أخرى.';
+                    if (err.code === 'auth/email-already-in-use') msg = en ? 'This email is already registered. Please sign in.' : 'هذا البريد مسجل مسبقاً، اختر "تسجيل الدخول".';
+                    else if (err.code === 'auth/weak-password') msg = en ? 'Password must be at least 6 characters.' : 'رمز السر يجب أن يكون 6 أحرف على الأقل.';
+                    else if (err.code === 'auth/invalid-email') msg = en ? 'Invalid email format.' : 'صيغة البريد الإلكتروني غير صحيحة.';
                     authErrorMsg.innerText = msg;
                     authErrorMsg.classList.remove('hidden');
                 } finally {
@@ -1777,15 +2198,15 @@
             }
 
             authSubmitBtn.disabled = true;
-            authSubmitBtn.innerText = 'جاري الدخول...';
+            authSubmitBtn.innerText = en ? 'Signing in...' : 'جاري الدخول...';
             try {
                 await signInWithEmailAndPassword(auth, email, password);
             } catch (err) {
-                let msg = 'حدث خطأ أثناء تسجيل الدخول.';
+                let msg = en ? 'An error occurred during sign in.' : 'حدث خطأ أثناء تسجيل الدخول.';
                 if (err.code === 'auth/invalid-credential' || err.code === 'auth/wrong-password' || err.code === 'auth/user-not-found') {
-                    msg = 'البريد الإلكتروني أو رمز السر غير صحيح.';
+                    msg = en ? 'Incorrect email or password.' : 'البريد الإلكتروني أو رمز السر غير صحيح.';
                 } else if (err.code === 'auth/invalid-email') {
-                    msg = 'صيغة البريد الإلكتروني غير صحيحة.';
+                    msg = en ? 'Invalid email format.' : 'صيغة البريد الإلكتروني غير صحيحة.';
                 }
                 authErrorMsg.innerText = msg;
                 authErrorMsg.classList.remove('hidden');
@@ -1798,18 +2219,19 @@
         document.getElementById('forgot-password-btn').addEventListener('click', async () => {
             authErrorMsg.classList.add('hidden');
             authSuccessMsg.classList.add('hidden');
+            const en = isEn();
             const email = document.getElementById('auth-email').value.trim();
             if (!email) {
-                authErrorMsg.innerText = 'اكتب بريدك الإلكتروني أولاً ثم اضغط على نسيت رمز السر.';
+                authErrorMsg.innerText = en ? 'Enter your email first, then click Forgot password.' : 'اكتب بريدك الإلكتروني أولاً ثم اضغط على نسيت رمز السر.';
                 authErrorMsg.classList.remove('hidden');
                 return;
             }
             try {
                 await sendPasswordResetEmail(auth, email);
-                authSuccessMsg.innerText = 'تم إرسال رابط إعادة تعيين رمز السر إلى بريدك الإلكتروني.';
+                authSuccessMsg.innerText = en ? 'Password reset link has been sent to your email.' : 'تم إرسال رابط إعادة تعيين رمز السر إلى بريدك الإلكتروني.';
                 authSuccessMsg.classList.remove('hidden');
             } catch (err) {
-                authErrorMsg.innerText = 'تعذر إرسال الرابط، تأكد من صحة البريد الإلكتروني.';
+                authErrorMsg.innerText = en ? 'Could not send reset link. Check your email address.' : 'تعذر إرسال الرابط، تأكد من صحة البريد الإلكتروني.';
                 authErrorMsg.classList.remove('hidden');
             }
         });
@@ -1867,15 +2289,14 @@
 
                     const safeName = (cleanCertText(certObj.serialId) || 'certificate').replace(/[^\w\-]+/g, '_');
                     return new File([pngBlob], `${safeName}.png`, { type: 'image/png' });
-                } catch (err) {
-                    // ننتقل للمرشح التالي
-                }
+                } catch (err) {}
             }
 
             return null;
         }
 
         window.shareCertificatePng = async function (certObj) {
+            const en = isEn();
             try {
                 const pngFile = await fetchOriginalCertificateAsPngFile(certObj);
 
@@ -1883,7 +2304,7 @@
                     if (navigator.canShare && navigator.canShare({ files: [pngFile] })) {
                         await navigator.share({
                             files: [pngFile],
-                            title: cleanCertText(certObj.workshop || 'شهادة BioMed Hub')
+                            title: cleanCertText(certObj.workshop || (en ? 'BioMed Hub Certificate' : 'شهادة BioMed Hub'))
                         });
                         return;
                     }
@@ -1904,12 +2325,12 @@
                 if (targetUrl) {
                     window.open(targetUrl, '_blank', 'noopener,noreferrer');
                 } else {
-                    alert('رابط الشهادة غير متوفر حالياً.');
+                    alert(en ? 'Certificate link is not available right now.' : 'رابط الشهادة غير متوفر حالياً.');
                 }
             } catch (err) {
                 if (err && err.name === 'AbortError') return;
                 console.error('Certificate share error:', err);
-                alert('تعذر مشاركة الشهادة حالياً.');
+                alert(en ? 'Could not share certificate right now.' : 'تعذر مشاركة الشهادة حالياً.');
             }
         };
 
@@ -1917,6 +2338,7 @@
             const listEl = document.getElementById('user-registered-workshops-list');
             const badgeEl = document.getElementById('my-workshops-count-badge');
             if (!listEl || !badgeEl || !user) return;
+            const en = isEn();
 
             try {
                 const q = query(collection(db, 'workshop_registrations'), where('uid', '==', user.uid));
@@ -1928,11 +2350,10 @@
                 badgeEl.innerText = String(regs.length);
 
                 if (!regs.length) {
-                    listEl.innerHTML = `<div class="col-span-2 bg-slate-50 rounded-2xl border border-slate-100 p-4 text-center text-xs text-slate-500">لم تسجل في أي ورشة بعد. يمكنك التسجيل من قسم الورش التدريبية.</div>`;
+                    listEl.innerHTML = `<div class="col-span-2 bg-slate-50 rounded-2xl border border-slate-100 p-4 text-center text-xs text-slate-500">${en ? 'You have not registered for any workshops yet.' : 'لم تسجل في أي ورشة بعد. يمكنك التسجيل من قسم الورش التدريبية.'}</div>`;
                     return;
                 }
 
-                // جلب أحدث بيانات الورش من Firestore للحصول على رابط Google Meet المحدّث إن وُجد
                 const enriched = await Promise.all(regs.map(async (r) => {
                     let liveLink = (r.workshopLink || '').trim();
                     let livePlatform = (r.workshopPlatform || '').trim();
@@ -1952,25 +2373,25 @@
                 }));
 
                 listEl.innerHTML = enriched.map(item => {
-                    const regDate = item.createdAt ? new Date(item.createdAt).toLocaleDateString('ar-IQ') : '';
+                    const regDate = item.createdAt ? new Date(item.createdAt).toLocaleDateString(localeDate()) : '';
                     const isInPerson = item.liveType === 'in-person';
                     const isArchived = item.liveType === 'archived';
 
                     let actionHtml = '';
                     if (isArchived) {
-                        actionHtml = `<div class="w-full text-center bg-slate-200 text-slate-600 text-[11px] font-bold py-2 rounded-xl">انتهت الورشة</div>`;
+                        actionHtml = `<div class="w-full text-center bg-slate-200 text-slate-600 text-[11px] font-bold py-2 rounded-xl">${en ? 'Workshop Ended' : 'انتهت الورشة'}</div>`;
                     } else if (item.liveLink) {
                         actionHtml = `
                             <a href="${esc(item.liveLink)}" target="_blank" rel="noopener noreferrer"
                                class="block w-full text-center bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold py-2.5 rounded-xl transition shadow-sm">
-                                <i class="fa-solid ${isInPerson ? 'fa-location-dot' : 'fa-video'} ml-1"></i>
-                                ${isInPerson ? 'تفاصيل / موقع الورشة' : 'دخول المحاضرة (Google Meet)'}
+                                <i class="fa-solid ${isInPerson ? 'fa-location-dot' : 'fa-video'} me-1"></i>
+                                ${isInPerson ? (en ? 'Venue / Details' : 'تفاصيل / موقع الورشة') : (en ? 'Join Session (Google Meet)' : 'دخول المحاضرة (Google Meet)')}
                             </a>
                         `;
                     } else {
                         actionHtml = `
                             <div class="w-full text-center bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-bold py-2 px-2.5 rounded-xl">
-                                سيظهر رابط المحاضرة هنا قبل الموعد
+                                ${en ? 'Session link will appear here before start time' : 'سيظهر رابط المحاضرة هنا قبل الموعد'}
                             </div>
                         `;
                     }
@@ -1979,12 +2400,12 @@
                         <div class="bg-purple-50/40 rounded-2xl border border-purple-100 p-4 flex flex-col justify-between space-y-3">
                             <div class="space-y-1.5">
                                 <div class="flex items-center justify-between gap-2">
-                                    <span class="bg-emerald-100 text-emerald-800 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full">مسجل ✓</span>
-                                    ${regDate ? `<span class="text-[10px] text-slate-400">تاريخ التسجيل: ${esc(regDate)}</span>` : ''}
+                                    <span class="bg-emerald-100 text-emerald-800 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full">${en ? 'Registered ✓' : 'مسجل ✓'}</span>
+                                    ${regDate ? `<span class="text-[10px] text-slate-400">${en ? 'Registered:' : 'تاريخ التسجيل:'} ${esc(regDate)}</span>` : ''}
                                 </div>
-                                <h4 class="text-sm font-black text-purple-900">${esc(item.workshopTitle || 'ورشة تدريبية')}</h4>
-                                <p class="text-[11px] text-slate-600"><strong>الاسم للشهادة:</strong> ${esc(item.fullName || '-')}</p>
-                                ${item.livePlatform ? `<p class="text-[11px] text-purple-700 font-bold"><i class="fa-regular fa-clock ml-1"></i> ${esc(item.livePlatform)}</p>` : ''}
+                                <h4 class="text-sm font-black text-purple-900">${esc(item.workshopTitle || (en ? 'Training Workshop' : 'ورشة تدريبية'))}</h4>
+                                <p class="text-[11px] text-slate-600"><strong>${en ? 'Certificate Name:' : 'الاسم للشهادة:'}</strong> ${esc(item.fullName || '-')}</p>
+                                ${item.livePlatform ? `<p class="text-[11px] text-purple-700 font-bold"><i class="fa-regular fa-clock me-1"></i> ${esc(item.livePlatform)}</p>` : ''}
                             </div>
                             <div class="pt-1">${actionHtml}</div>
                         </div>
@@ -1992,14 +2413,15 @@
                 }).join('');
             } catch (err) {
                 console.error('Error loading registered workshops:', err);
-                listEl.innerHTML = `<div class="col-span-2 bg-slate-50 rounded-2xl border border-slate-100 p-4 text-center text-xs text-slate-500">تعذر تحميل الورش المسجلة حالياً.</div>`;
+                listEl.innerHTML = `<div class="col-span-2 bg-slate-50 rounded-2xl border border-slate-100 p-4 text-center text-xs text-slate-500">${en ? 'Could not load registered workshops right now.' : 'تعذر تحميل الورش المسجلة حالياً.'}</div>`;
             }
         }
 
         async function loadUserCertificates(userEmail) {
             const container = document.getElementById('user-certificates-list');
             const badge = document.getElementById('certs-count-badge');
-            container.innerHTML = '<div class="col-span-2 text-center text-slate-400 py-4 text-xs">جاري التحقق من الشهادات...</div>';
+            const en = isEn();
+            container.innerHTML = `<div class="col-span-2 text-center text-slate-400 py-4 text-xs">${en ? 'Verifying certificates...' : 'جاري التحقق من الشهادات...'}</div>`;
             const targetEmail = String(userEmail || '').trim().toLowerCase();
 
             try {
@@ -2028,7 +2450,7 @@
 
                 badge.innerText = String(matchedCerts.length);
                 if (matchedCerts.length === 0) {
-                    container.innerHTML = `<div class="col-span-2 bg-slate-50 rounded-2xl border border-slate-100 p-5 text-center"><p class="text-xs text-slate-500">لا توجد شهادات مسجلة حالياً لهذا البريد الإلكتروني.</p></div>`;
+                    container.innerHTML = `<div class="col-span-2 bg-slate-50 rounded-2xl border border-slate-100 p-5 text-center"><p class="text-xs text-slate-500">${en ? 'No certificates found for this email yet.' : 'لا توجد شهادات مسجلة حالياً لهذا البريد الإلكتروني.'}</p></div>`;
                     return;
                 }
 
@@ -2048,25 +2470,25 @@
                     <div class="bmh-cert-card bg-slate-50/60 rounded-2xl border border-purple-100 p-5 flex flex-col justify-between space-y-4 hover:border-purple-300 transition">
                         <div class="space-y-2">
                             <div class="flex items-center justify-between gap-2">
-                                <span class="bg-purple-100 text-purple-800 text-[11px] font-bold px-2.5 py-1 rounded-full shrink-0">${esc(cert.serialId || 'موثقة')}</span>
-                                <span class="text-[11px] text-slate-400 shrink-0"><i class="fa-regular fa-calendar ml-1"></i>${esc(cert.date)}</span>
+                                <span class="bg-purple-100 text-purple-800 text-[11px] font-bold px-2.5 py-1 rounded-full shrink-0">${esc(cert.serialId || (en ? 'Verified' : 'موثقة'))}</span>
+                                <span class="text-[11px] text-slate-400 shrink-0"><i class="fa-regular fa-calendar me-1"></i>${esc(cert.date)}</span>
                             </div>
-                            <h4 class="bmh-cert-title font-black text-purple-900">${esc(cert.workshop || 'ورشة تدريبية')}</h4>
-                            <p class="bmh-cert-meta text-xs text-slate-700 font-bold"><i class="fa-solid fa-user text-purple-600 ml-1"></i> ${esc(cert.name)}</p>
-                            ${cert.lecturer ? `<p class="bmh-cert-meta text-xs text-slate-500"><i class="fa-solid fa-chalkboard-user text-purple-500 ml-1"></i> المحاضر: ${esc(cert.lecturer)}</p>` : ''}
+                            <h4 class="bmh-cert-title font-black text-purple-900">${esc(cert.workshop || (en ? 'Training Workshop' : 'ورشة تدريبية'))}</h4>
+                            <p class="bmh-cert-meta text-xs text-slate-700 font-bold"><i class="fa-solid fa-user text-purple-600 me-1"></i> ${esc(cert.name)}</p>
+                            ${cert.lecturer ? `<p class="bmh-cert-meta text-xs text-slate-500"><i class="fa-solid fa-chalkboard-user text-purple-500 me-1"></i> ${en ? 'Lecturer:' : 'المحاضر:'} ${esc(cert.lecturer)}</p>` : ''}
                         </div>
                         <div class="bmh-cert-actions pt-2">
                             ${links.downloadUrl ? `
                                 <a href="${esc(links.downloadUrl)}" target="_blank" class="text-center bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold py-2.5 px-3 rounded-xl transition shadow-sm">
-                                    <i class="fa-solid fa-download ml-1"></i> تحميل PDF
+                                    <i class="fa-solid fa-download me-1"></i> ${en ? 'Download PDF' : 'تحميل PDF'}
                                 </a>
-                                <a href="${esc(links.viewUrl)}" target="_blank" class="bg-white hover:bg-purple-50 text-purple-700 border border-purple-200 text-xs font-bold py-2.5 px-3 rounded-xl transition text-center" title="معاينة الشهادة">
+                                <a href="${esc(links.viewUrl)}" target="_blank" class="bg-white hover:bg-purple-50 text-purple-700 border border-purple-200 text-xs font-bold py-2.5 px-3 rounded-xl transition text-center" title="${en ? 'Preview Certificate' : 'معاينة الشهادة'}">
                                     <i class="fa-solid fa-eye"></i>
                                 </a>
                             ` : `
-                                <a href="${esc(verifyUrl)}" target="_blank" class="text-center bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold py-2.5 px-3 rounded-xl transition">عرض التوثيق</a>
+                                <a href="${esc(verifyUrl)}" target="_blank" class="text-center bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold py-2.5 px-3 rounded-xl transition">${en ? 'View Verification' : 'عرض التوثيق'}</a>
                             `}
-                            <button type="button" onclick='shareCertificatePng(${sharePayload})' class="bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold py-2.5 px-3 rounded-xl transition shadow-sm flex items-center justify-center gap-1" title="مشاركة الصورة الأصلية PNG للستوري">
+                            <button type="button" onclick='shareCertificatePng(${sharePayload})' class="bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold py-2.5 px-3 rounded-xl transition shadow-sm flex items-center justify-center gap-1" title="${en ? 'Share Original PNG' : 'مشاركة الصورة الأصلية PNG للستوري'}">
                                 <i class="fa-solid fa-share-nodes"></i>
                                 <span>PNG</span>
                             </button>
@@ -2075,7 +2497,7 @@
                 }).join('');
             } catch (error) {
                 console.error('Error loading certificates:', error);
-                container.innerHTML = '<div class="col-span-2 text-center text-red-500 py-4 text-xs">تعذر تحميل الشهادات حالياً، حاول تحديث القائمة.</div>';
+                container.innerHTML = `<div class="col-span-2 text-center text-red-500 py-4 text-xs">${en ? 'Could not load certificates right now. Please refresh.' : 'تعذر تحميل الشهادات حالياً، حاول تحديث القائمة.'}</div>`;
             }
         }
 
@@ -2098,7 +2520,7 @@
                 document.getElementById('mobile-logout-btn').classList.remove('hidden');
 
                 if (urlParams.get('redirect') === 'workshops') {
-                    window.location.href = 'index.html#workshops';
+                    window.location.href = 'workshops.html';
                     return;
                 }
 
@@ -2128,4 +2550,3 @@
     </script>
 </body>
 </html>
-```[cite: 4]
