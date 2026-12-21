@@ -698,45 +698,12 @@
         const isEn = () => document.documentElement.lang === 'en';
         const localeDate = () => isEn() ? 'en-GB' : 'ar-IQ';
 
-        function pickLocalizedField(post, baseKey) {
-            const en = isEn();
-            const enCandidates = [
-                post[baseKey + '_en'],
-                post[baseKey + 'En'],
-                post.en && post.en[baseKey],
-                post.translations && post.translations.en && post.translations.en[baseKey]
-            ].map(v => String(v || '').trim()).filter(Boolean);
-
-            const arCandidates = [
-                post[baseKey + '_ar'],
-                post[baseKey + 'Ar'],
-                post[baseKey],
-                post.ar && post.ar[baseKey],
-                post.translations && post.translations.ar && post.translations.ar[baseKey]
-            ].map(v => String(v || '').trim()).filter(Boolean);
-
-            if (en) {
-                return enCandidates[0] || arCandidates[0] || '';
-            }
-            return arCandidates[0] || enCandidates[0] || '';
-        }
-
-        function getLocalizedPost(post) {
-            return {
-                ...post,
-                _displayTitle: pickLocalizedField(post, 'title'),
-                _displayBody: pickLocalizedField(post, 'body'),
-                _displayTag: pickLocalizedField(post, 'tag') || pickLocalizedField(post, 'category')
-            };
-        }
-
         let allPosts = [];
 
         function parseImages(post) {
             const list = [];
             if (Array.isArray(post.imageUrls)) post.imageUrls.forEach(u => { const s = String(u || '').trim(); if (s) list.push(s); });
-            if (!list.length && post.imageUrl) String(post.imageUrl).split(/[
-,]+/).forEach(u => { const s = u.trim(); if (s) list.push(s); });
+            if (!list.length && post.imageUrl) String(post.imageUrl).split(/[\n,]+/).forEach(u => { const s = u.trim(); if (s) list.push(s); });
             return list;
         }
 
@@ -834,16 +801,15 @@
                 return;
             }
 
-            container.innerHTML = list.map(rawPost => {
-                const p = getLocalizedPost(rawPost);
-                const badgeText = p._displayTag || (en ? 'Event Coverage' : 'تغطية فعالية');
+            container.innerHTML = list.map(p => {
+                const badgeText = (p.tag || p.category || '').trim() || (en ? 'Event Coverage' : 'تغطية فعالية');
                 const dateText = (p.postDate || '').trim() || (p.createdAt ? new Date(p.createdAt).toLocaleDateString(localeDate()) : '');
                 const imgs = parseImages(p);
                 let imagesHtml = '';
                 if (imgs.length === 1) {
-                    imagesHtml = `<img src="${esc(imgs[0])}" alt="${esc(p._displayTitle)}" loading="lazy" class="post-zoomable-img w-full max-h-96 object-cover cursor-zoom-in">`;
+                    imagesHtml = `<img src="${esc(imgs[0])}" alt="${esc(p.title)}" loading="lazy" class="post-zoomable-img w-full max-h-96 object-cover cursor-zoom-in">`;
                 } else if (imgs.length > 1) {
-                    imagesHtml = `<div class="grid ${imgs.length === 2 ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-3'} gap-2 p-3 pb-0">${imgs.map(url => `<img src="${esc(url)}" alt="${esc(p._displayTitle)}" loading="lazy" class="post-zoomable-img w-full h-48 object-cover rounded-2xl cursor-zoom-in hover:opacity-95 transition">`).join('')}</div>`;
+                    imagesHtml = `<div class="grid ${imgs.length === 2 ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-3'} gap-2 p-3 pb-0">${imgs.map(url => `<img src="${esc(url)}" alt="${esc(p.title)}" loading="lazy" class="post-zoomable-img w-full h-48 object-cover rounded-2xl cursor-zoom-in hover:opacity-95 transition">`).join('')}</div>`;
                 }
                 return `
                 <article class="bg-white rounded-3xl border border-purple-100 shadow-sm overflow-hidden hover:border-purple-300 transition">
@@ -853,8 +819,8 @@
                             <span class="bg-purple-100 text-purple-800 text-[11px] font-bold px-3 py-1 rounded-full">${esc(badgeText)}</span>
                             ${dateText ? `<span class="text-[11px] text-slate-400 font-medium"><i class="fa-regular fa-calendar me-1"></i> ${esc(dateText)}</span>` : ''}
                         </div>
-                        <h3 class="text-lg font-black text-purple-900">${esc(p._displayTitle)}</h3>
-                        <p class="text-sm text-slate-600 leading-relaxed whitespace-pre-line">${esc(p._displayBody)}</p>
+                        <h3 class="text-lg font-black text-purple-900">${esc(p.title)}</h3>
+                        <p class="text-sm text-slate-600 leading-relaxed whitespace-pre-line">${esc(p.body)}</p>
                     </div>
                 </article>`;
             }).join('');
@@ -877,17 +843,11 @@
                 renderPosts(allPosts);
                 return;
             }
-            const filtered = allPosts.filter(rawPost => {
-                const p = getLocalizedPost(rawPost);
-                return (
-                    String(p.title || '').toLowerCase().includes(q) ||
-                    String(p.body || '').toLowerCase().includes(q) ||
-                    String(p.tag || p.category || '').toLowerCase().includes(q) ||
-                    String(p._displayTitle || '').toLowerCase().includes(q) ||
-                    String(p._displayBody || '').toLowerCase().includes(q) ||
-                    String(p._displayTag || '').toLowerCase().includes(q)
-                );
-            });
+            const filtered = allPosts.filter(p =>
+                String(p.title || '').toLowerCase().includes(q) ||
+                String(p.body || '').toLowerCase().includes(q) ||
+                String(p.tag || p.category || '').toLowerCase().includes(q)
+            );
             renderPosts(filtered);
         }
 
